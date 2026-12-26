@@ -1,1 +1,1 @@
-export type TabType = 'chat' | 'procedures' | 'contact' | 'admin';
+export type TabType = 'chat' | 'procedures' | 'forms' | 'contact' | 'admin';

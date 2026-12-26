@@ -29,9 +29,10 @@ Thử server mà không đụng tới Gemini/Supabase/Telegram thật: để tr�
 Một tiến trình Node duy nhất (`server.ts`) vừa phục vụ API vừa phục vụ SPA React (`src/`). Không dùng thư viện router: `App.tsx` chọn màn hình theo `location.hash` qua `useHashRoute.ts`, nhờ vậy nút Quay lại của điện thoại hoạt động và gửi được liên kết tới từng thủ tục:
 - `#hoi-tro-ly` (trang chủ và hội thoại), `#lien-he`
 - `#thu-tuc`, `#thu-tuc/<mã>`, `#thu-tuc/nhom/<lĩnh vực>`: tạo bằng `procedureHref()`, `fieldHref()`
+- `#dien-don`, `#dien-don/<mẫu>`, `#dien-don/<mẫu>/<mã câu hỏi>` (hoặc `xem-lai`, `xong`): tạo bằng `formHref()`
 - `#quan-tri/<mục>/<bộ lọc>`: tạo bằng `adminHref()`
 
-`ChatAssistant` luôn được giữ trong trang (chỉ ẩn đi) để không mất hội thoại khi đổi mục; màn hình khác đưa câu hỏi hoặc phiếu sang qua `ChatHandle` (`ask`, `showSlip`). `AdminPanel` và `KioskMode` tải riêng bằng `lazy()`. Trang cao đúng `100dvh`, từng màn hình tự cuộn bên trong.
+`ChatAssistant` luôn được giữ trong trang (chỉ ẩn đi) để không mất hội thoại khi đổi mục; màn hình khác đưa câu hỏi hoặc phiếu sang qua `ChatHandle` (`ask`, `showSlip`). `AdminPanel`, `KioskMode` và `FormsPage` tải riêng bằng `lazy()`; trang Điền đơn và Quản trị bọc trong `LoadBoundary` để lúc mạng rớt hoặc vừa có bản cập nhật thì hiện lời báo, không trắng cả trang. Trang cao đúng `100dvh`, từng màn hình tự cuộn bên trong.
 
 **`src/lib/procedures.ts` dùng chung cho server và client** nên chỉ chứa hàm thuần, không đụng tới API của trình duyệt hay Node: `rankProcedures()` tìm thủ tục, `buildSlip()` dựng Phiếu hướng dẫn, `parseSubmission()`/`buildSubmissionText()` đọc và ghi cột `cach_thuc_nop`. Cột này gộp giấy tờ, nơi nộp, lưu ý và link mẫu đơn. Trang Quản trị lưu theo mẫu có nhãn (dòng `Giấy tờ cần chuẩn bị:` rồi mỗi dòng `- ...`, tiếp theo là `Nơi nộp:`, `Lưu ý:`, `Biểu mẫu:`); dữ liệu cũ viết liền thành câu thì `splitFreeText()` tách theo dấu câu. Sửa phần tách này phải thử lại trên toàn bộ thủ tục thật, không chỉ vài dòng mẫu.
 
@@ -48,7 +49,14 @@ Một tiến trình Node duy nhất (`server.ts`) vừa phục vụ API vừa ph
 
 **Đọc câu hỏi bằng giọng nói** (`useVoiceChat.ts`) dùng Web Speech API của trình duyệt (`vi-VN`) để đổi thành chữ rồi gửi như chat thường. Trình duyệt không hỗ trợ thì ẩn nút.
 
-**Kiosk đặt tại Trung tâm** mở trang với `?kiosk=1` (`lib/kiosk.ts`, `KioskMode.tsx`): có màn hình chờ, 90 giây không thao tác thì hỏi lại rồi xóa nội dung của người trước, liên kết ra ngoài hiện thành mã QR, không có nút chụp ảnh và không lưu gì trên máy. Phần tử mang `data-busy` (đang gọi, đang chờ trả lời, đang xem video) thì không tính là bỏ máy. Máy khác không bao giờ thấy màn hình chờ.
+**Điền đơn giúp bà con** (`src/lib/forms/`, `src/pages/forms/`): hỏi từng câu, bà con nói hoặc gõ, xem lại, rồi tạo tờ khai PDF ngay trên máy. Có năm mẫu: khai sinh, đăng ký lại khai sinh, kết hôn, xác nhận tình trạng hôn nhân, giấy phép xây dựng nhà ở riêng lẻ.
+- `index.ts` nối mẫu với mã thủ tục, dùng chung cho server và client: phiếu của thủ tục đó có nút "Điền đơn giúp tôi", và `describeProcedures()` ghi "Điền đơn trên máy: có" để chatbot mời bấm. `definitions.ts` nặng hơn, chỉ `src/pages/forms/` được import.
+- Mỗi mẫu là một danh sách câu hỏi (`khaiSinh.ts`, `ketHon.ts`, `xayDung.ts`; phần hỏi về một người ở `people.ts`). `engine.ts` chọn câu tiếp theo và kiểm tra câu trả lời, `speech.ts` đổi lời nói thành chữ ghi được lên tờ khai.
+- `pdf.ts` viết đè lên mẫu gốc trong `src/assets/forms/` theo toạ độ đo tay: thay tệp mẫu thì phải đo lại từng dòng. Đơn xây dựng dựng lại nguyên văn trong `xayDungPdf.ts` vì chỗ chấm trên mẫu quá ngắn. Phông Tinos đã rút gọn, chỉ còn chữ Việt.
+- Câu trả lời **không bao giờ rời máy của bà con**: `draft.ts` giữ trong `sessionStorage` (kiosk chỉ giữ trong bộ nhớ), không gửi server, Gemini, Telegram, không ghi log; địa chỉ trang chỉ chứa mã câu hỏi. Mã QR trên thẻ căn cước cũng đọc tại chỗ (`idCard.ts`). Số căn cước, số điện thoại (`card`, `phone`, `typedOnly`) chỉ bấm, không đọc thành tiếng.
+- Thêm mẫu mới: khai báo `FormDef`, thêm vào `FORM_LIST` và `FORMS`, đặt tệp mẫu vào `src/assets/forms/`, đo toạ độ cho `SHEETS`, rồi điền thử với tên và địa chỉ thật dài và soi tờ in.
+
+**Kiosk đặt tại Trung tâm** mở trang với `?kiosk=1` (`lib/kiosk.ts`, `KioskMode.tsx`): có màn hình chờ, 90 giây không thao tác thì hỏi lại rồi xóa nội dung của người trước, liên kết ra ngoài hiện thành mã QR, không có nút chụp ảnh và không lưu gì trên máy. Mục Điền đơn chỉ hiện mã QR để làm tiếp trên điện thoại; kiosk có gắn máy in thì mở với `?kiosk=1&in=1` để điền và in tại chỗ. Phần tử mang `data-busy` (đang gọi, đang chờ trả lời, đang xem video) thì không tính là bỏ máy. Máy khác không bao giờ thấy màn hình chờ.
 
 **Trang Quản trị** (`src/pages/admin/`): `AdminLayout.tsx` khai báo các mục. Thủ tục, Biểu mẫu, Video, Câu hỏi, Thông báo đều dựng trên `CrudPage.tsx` (danh sách, tìm, lọc, thêm, sửa, xóa); mỗi trang chỉ khai báo phần riêng. Biểu mẫu và Video dùng chung bảng `bieu_mau` nên xóa ở trang này có thể chỉ xóa các cột của trang đó (`partialDelete`). RLS chặn ghi thì Supabase không báo lỗi mà trả về 0 dòng, nên luôn phải kiểm tra số dòng trả về. Lưu hoặc xóa xong gọi `clearCaches()` để trang người dân tải lại dữ liệu. `explainError.ts` đổi lỗi Supabase thành lời cán bộ hiểu được. Biểu đồ tự vẽ trong `charts.tsx`.
 
@@ -68,20 +76,21 @@ Coi những dữ liệu sau là dữ liệu cá nhân (theo Nghị định 13/20
 - Nội dung câu hỏi của người dân (`nhat_ky_chat.cau_hoi`): thường chứa họ tên, SĐT, số CCCD, địa chỉ, hoàn cảnh gia đình (khai tử, ly hôn, nhận con...).
 - Ảnh người dân tải lên (thường là ảnh CCCD, giấy tờ): gửi thẳng cho Gemini, không lưu ở server.
 - Âm thanh giọng nói trong Live Voice (chuyển tiếp tới Google).
+- Câu trả lời khi điền đơn (họ tên, số căn cước, nơi cư trú, tình trạng hôn nhân): chỉ nằm trên máy của người dân, đừng thêm bất cứ chỗ nào gửi hay ghi lại. Riêng khi trả lời bằng lời, trình duyệt nhờ dịch vụ nhận diện giọng nói của Google hoặc Apple; trang giới thiệu mẫu đơn đã nói rõ điều này.
 - SĐT bị bắt bởi regex rồi gửi lên Telegram (`CONTACT`).
 - Địa chỉ IP (bộ đếm Live Voice, rate limit), `session_id`.
 - Email/tài khoản cán bộ quản trị (Supabase Auth).
 
 ## Giới hạn chi phí
 
-- **Dùng Gemini API trả phí** (không phải free tier), nên tính tiền theo token và theo lượt Google Search grounding. Mọi thay đổi phải giữ hoặc giảm số lần gọi Gemini cho mỗi câu hỏi. Hiện tại một câu hỏi có thể tốn 2 lần gọi (lần nội bộ bị từ chối rồi lần Google Search), cộng 1 lần thử lại khi gặp 429/5xx; câu chào hỏi, cảm ơn không tốn lần nào. Tránh thêm lần gọi phụ (phân loại ý định, tóm tắt, TTS...) nếu không thật sự cần.
+- **Dùng Gemini API trả phí** (không phải free tier), nên tính tiền theo token và theo lượt Google Search grounding. Mọi thay đổi phải giữ hoặc giảm số lần gọi Gemini cho mỗi câu hỏi. Hiện tại một câu hỏi có thể tốn 2 lần gọi (lần nội bộ bị từ chối rồi lần Google Search), cộng 1 lần thử lại khi gặp 429/5xx; câu chào hỏi, cảm ơn và mục Điền đơn không tốn lần nào. Tránh thêm lần gọi phụ (phân loại ý định, tóm tắt, TTS...) nếu không thật sự cần.
 - Giữ prompt và `context` gọn: lịch sử hội thoại và số thủ tục đưa vào context ảnh hưởng trực tiếp đến chi phí. Hủy request bằng `abortSignal` vẫn bị tính phí phần Google đã xử lý.
 - Giữ các giới hạn chống lạm dụng hiện có (rate limit 15 request/phút/IP cho chat, 30/phút cho đánh giá, 5 phút/cuộc gọi Live, 10 cuộc gọi đồng thời) trừ khi được yêu cầu nới.
 - Supabase vẫn ở mức miễn phí: tránh query tải cả bảng lặp lại không cần thiết.
 
 ## Quy ước code hiện có
 
-- **Nội dung trả lời của bot (bắt buộc, nằm trong mọi prompt):** gọi đúng tên "Trung tâm Phục vụ hành chính công phường Tân Thuận", không dùng "UBND phường"; không dùng "quận/huyện" (đã bỏ cấp quận/huyện) và giữ `cleanAdminUnits()` làm lớp sửa sau; xưng "tôi", gọi "Quý bà con"/"Anh/Chị"; tối đa 3 ý; link Markdown ngắn `[Tên](URL)`, không dán URL thô. Tên, địa chỉ, giờ làm việc, hotline, Zalo của Trung tâm lấy từ `src/lib/trungTam.ts`, nhưng hotline và Zalo còn ghi cứng ở nhiều câu trong `server.ts`: đổi số thì sửa cả hai nơi. Logo phường Tân Thuận là `public/logo-tan-thuan.png`, `index.html` cũng dùng tệp này làm biểu tượng thẻ trình duyệt.
+- **Nội dung trả lời của bot (bắt buộc, nằm trong mọi prompt):** gọi đúng tên "Trung tâm Phục vụ hành chính công phường Tân Thuận", không dùng "UBND phường" (trừ mục Kính gửi trên tờ khai, phải ghi Ủy ban nhân dân phường đúng theo mẫu); không dùng "quận/huyện" (đã bỏ cấp quận/huyện) và giữ `cleanAdminUnits()` làm lớp sửa sau; xưng "tôi", gọi "Quý bà con"/"Anh/Chị"; tối đa 3 ý; link Markdown ngắn `[Tên](URL)`, không dán URL thô. Tên, địa chỉ, giờ làm việc, hotline, Zalo của Trung tâm lấy từ `src/lib/trungTam.ts`, nhưng hotline và Zalo còn ghi cứng ở nhiều câu trong `server.ts`: đổi số thì sửa cả hai nơi. Logo phường Tân Thuận là `public/logo-tan-thuan.png`, `index.html` cũng dùng tệp này làm biểu tượng thẻ trình duyệt.
 - Các quy tắc prompt bị lặp ở 4 chỗ trong `server.ts`: 2 prompt trong `/api/chat`, prompt `/api/voice-search` và `AUTHORITATIVE_LIVE_SETUP`. Khi đổi quy tắc phải đổi đồng bộ.
 - Mọi lời gọi Gemini nằm ở server; API key không bao giờ đưa xuống client.
 - Chú thích, chuỗi giao diện, thông báo lỗi viết bằng tiếng Việt. Giao diện người dân gọi "Bà con"; trang Quản trị viết cho cán bộ nên gọi "người dân". Thông báo lỗi nói rõ phải làm gì tiếp, không chỉ báo hỏng. Tên cột DB là snake_case tiếng Việt không dấu (`ten_thu_tuc`, `ma_thu_tuc`, `cach_thuc_nop`, `tu_khoa_tim_kiem`, `cau_hoi`, `danh_gia`).

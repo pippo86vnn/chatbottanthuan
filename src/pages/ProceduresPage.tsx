@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, FileDown, Loader2, MessageSquareText, Play, Search, X } from 'lucide-react';
+import { FormFillBanner } from '../components/FormFillBanner';
 import { ProcedureSlip } from '../components/ProcedureSlip';
 import { buttonPrimary, card, sectionTitle, tile } from '../components/ui';
 import { getYouTubeId, VideoDialog } from '../components/VideoDialog';
@@ -188,6 +189,8 @@ const Landing: React.FC<{ data: ProcedureData; onAsk: (question: string) => void
         </div>
       ) : (
         <div className="space-y-8">
+          <FormFillBanner />
+
           <section>
             <h2 className={sectionTitle}>Thủ tục thường gặp</h2>
             <ProcedureList rows={common} />

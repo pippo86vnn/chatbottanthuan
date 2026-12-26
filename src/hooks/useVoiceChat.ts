@@ -7,8 +7,8 @@ declare global {
   }
 }
 
-/** Đọc câu hỏi thành chữ bằng nhận diện giọng nói có sẵn của trình duyệt (vi-VN). */
-export function useVoiceChat() {
+/** Đổi lời nói thành chữ bằng nhận diện giọng nói có sẵn của trình duyệt (vi-VN). */
+export function useVoiceChat(typeInstead = 'gõ câu hỏi') {
   const [isRecording, setIsRecording] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [finalTranscript, setFinalTranscript] = useState('');
@@ -47,11 +47,11 @@ export function useVoiceChat() {
         console.error('Lỗi nhận diện giọng nói:', event.error);
         setIsRecording(false);
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-          setVoiceError('Chưa được phép dùng micro. Hãy cho phép micro trong cài đặt trình duyệt, hoặc gõ câu hỏi.');
+          setVoiceError(`Chưa được phép dùng micro. Hãy cho phép micro trong cài đặt trình duyệt, hoặc ${typeInstead}.`);
         } else if (event.error === 'no-speech') {
           setVoiceError('Chưa nghe rõ. Bấm micro rồi nói lại gần điện thoại hơn.');
         } else if (event.error !== 'aborted') {
-          setVoiceError('Chưa dùng được giọng nói lúc này. Bà con gõ câu hỏi giúp tôi.');
+          setVoiceError(`Chưa dùng được giọng nói lúc này. Bà con ${typeInstead} giúp tôi.`);
         }
       };
     } else {
@@ -79,7 +79,7 @@ export function useVoiceChat() {
     }
   };
 
-  /** Dừng nghe: phần đã nghe được coi như câu hỏi hoàn chỉnh. */
+  /** Dừng nghe: phần đã nghe được coi như câu hoàn chỉnh. */
   const stopRecording = () => recognitionRef.current?.stop();
 
   return { isSupported, voiceError, isRecording, transcript, finalTranscript, startRecording, stopRecording };

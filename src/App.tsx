@@ -8,14 +8,17 @@ import { resetSession } from './config';
 import { ChatAssistant, ChatHandle } from './components/ChatAssistant';
 import { ContactPage, Footer } from './components/ContactInfo';
 import { Header } from './components/Header';
+import { LoadBoundary } from './components/LoadBoundary';
 import { BottomNav } from './components/Navigation';
 import { TAB_HASH, useHashRoute } from './hooks/useHashRoute';
 import { clearChecklist } from './lib/checklist';
+import { clearDrafts } from './lib/forms/draft';
 import { isKiosk } from './lib/kiosk';
 import { ProceduresPage } from './pages/ProceduresPage';
 
-// Người dân không phải tải phần của cán bộ và của kiosk
+// Người dân không phải tải phần của cán bộ và của kiosk; phần điền đơn chỉ tải khi dùng tới
 const AdminPanel = lazy(() => import('./pages/AdminPanel').then((module) => ({ default: module.AdminPanel })));
+const FormsPage = lazy(() => import('./pages/forms/FormsPage').then((module) => ({ default: module.FormsPage })));
 const KioskMode = lazy(() => import('./components/KioskMode').then((module) => ({ default: module.KioskMode })));
 
 const KIOSK_REFRESH_MS = 12 * 60 * 60 * 1000;
@@ -48,6 +51,7 @@ const Shell: React.FC = () => {
   const { tab, path } = useHashRoute();
   const chat = useRef<ChatHandle>(null);
   const isAdmin = tab === 'admin';
+  const isFilling = tab === 'forms' && path.length > 1; // đang trả lời từng câu: nhường chỗ cho câu hỏi và bàn phím
 
   const openChat = (action: (handle: ChatHandle) => void) => {
     if (chat.current) action(chat.current);
@@ -56,13 +60,13 @@ const Shell: React.FC = () => {
 
   return (
     <div className="h-dvh flex flex-col bg-white text-ink overflow-hidden">
-      {!isAdmin && <Header activeTab={tab} />}
+      {!isAdmin && <div className={isFilling ? 'hidden lg:block shrink-0' : 'shrink-0'}><Header activeTab={tab} /></div>}
 
       <main className="flex-1 min-h-0 flex flex-col">
         {/* Luôn giữ khung chat trong trang (chỉ ẩn đi) để không mất hội thoại khi xem mục khác */}
         <ChatAssistant ref={chat} isVisible={tab === 'chat'} />
 
-        {(tab === 'procedures' || tab === 'contact') && (
+        {(tab === 'procedures' || tab === 'forms' || tab === 'contact') && (
           <PageScroll routeKey={[tab, ...path].join('/')}>
             {tab === 'procedures' && (
               <ProceduresPage
@@ -71,18 +75,27 @@ const Shell: React.FC = () => {
                 onAskAbout={(slip) => openChat((handle) => handle.showSlip(slip))}
               />
             )}
+            {tab === 'forms' && (
+              <LoadBoundary>
+                <Suspense fallback={<p role="status" className="p-6 text-ink-soft">Đang mở mẫu đơn…</p>}>
+                  <FormsPage path={path} />
+                </Suspense>
+              </LoadBoundary>
+            )}
             {tab === 'contact' && <ContactPage />}
           </PageScroll>
         )}
 
         {isAdmin && (
-          <Suspense fallback={<p role="status" className="p-6 text-ink-soft">Đang mở trang Quản trị…</p>}>
-            <AdminPanel path={path} />
-          </Suspense>
+          <LoadBoundary>
+            <Suspense fallback={<p role="status" className="p-6 text-ink-soft">Đang mở trang Quản trị…</p>}>
+              <AdminPanel path={path} />
+            </Suspense>
+          </LoadBoundary>
         )}
       </main>
 
-      {!isAdmin && <BottomNav activeTab={tab} />}
+      {!isAdmin && !isFilling && <BottomNav activeTab={tab} />}
       {!isAdmin && <Footer />}
     </div>
   );
@@ -94,6 +107,7 @@ export default function App() {
   const startNextVisitor = () => {
     resetSession();
     clearChecklist();
+    clearDrafts();
     window.location.replace(TAB_HASH.chat);
     setVisitor((n) => n + 1);
     // Kiosk mở trang nhiều ngày liền: giữa hai lượt, nếu trang đã cũ thì tải lại để nhận bản cập nhật

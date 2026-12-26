@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { ChevronDown, CircleCheck, Download, ExternalLink, Phone, Play, Share2, Smartphone } from 'lucide-react';
-import { procedureHref } from '../hooks/useHashRoute';
+import { ChevronDown, CircleCheck, Download, ExternalLink, PenLine, Phone, Play, Share2, Smartphone } from 'lucide-react';
+import { formHref, procedureHref } from '../hooks/useHashRoute';
 import { useChecklist } from '../lib/checklist';
+import { formForProcedure } from '../lib/forms';
 import { isKiosk } from '../lib/kiosk';
 import { missingInfo, Slip, SlipLink } from '../lib/procedures';
 import { CONG_DICH_VU_CONG, TRUNG_TAM } from '../lib/trungTam';
@@ -76,6 +77,7 @@ interface ProcedureSlipProps {
 export const ProcedureSlip: React.FC<ProcedureSlipProps> = ({ slip, heading: Heading = 'h3', preview = false }) => {
   const [openVideo, setOpenVideo] = useState<{ video: SlipLink; youtubeId: string } | null>(null);
   const missing = missingInfo(slip);
+  const fillable = formForProcedure(slip.code);
   const url = `${window.location.origin}${window.location.pathname}${procedureHref(slip.code)}`;
   const canShare = !isKiosk && typeof navigator.share === 'function';
 
@@ -84,6 +86,11 @@ export const ProcedureSlip: React.FC<ProcedureSlipProps> = ({ slip, heading: Hea
       <header className="px-4 sm:px-5 py-4 bg-admin-50 border-t-4 border-admin-500">
         <p className="text-sm font-semibold text-admin-800">Phiếu hướng dẫn</p>
         <Heading className="font-bold leading-snug text-xl wrap-anywhere">{slip.name}</Heading>
+        {fillable && !preview && (
+          <a href={formHref(fillable.id)} className={`${buttonPrimary} mt-3 w-full sm:w-auto`}>
+            <PenLine className="w-5 h-5 shrink-0" aria-hidden="true" /> Điền đơn giúp tôi
+          </a>
+        )}
       </header>
 
       <dl className="grid sm:grid-cols-2 divide-y divide-line sm:divide-y-0">
@@ -114,7 +121,7 @@ export const ProcedureSlip: React.FC<ProcedureSlipProps> = ({ slip, heading: Hea
       {!preview && (
         <div className="flex flex-wrap gap-2 px-4 sm:px-5 pb-5">
           {slip.forms.map((form, index) => (
-            <a key={form.url} href={form.url} target="_blank" rel="noopener noreferrer" className={index === 0 ? buttonPrimary : buttonSecondary}>
+            <a key={form.url} href={form.url} target="_blank" rel="noopener noreferrer" className={index === 0 && !fillable ? buttonPrimary : buttonSecondary}>
               <Download className="w-5 h-5 shrink-0" aria-hidden="true" />
               {slip.forms.length === 1 ? 'Tải mẫu đơn' : `Tải ${form.label.charAt(0).toLowerCase()}${form.label.slice(1)}`}
             </a>
@@ -129,7 +136,7 @@ export const ProcedureSlip: React.FC<ProcedureSlipProps> = ({ slip, heading: Hea
             );
           })}
           {isKiosk && (
-            <a href={url} className={slip.forms.length === 0 ? buttonPrimary : buttonSecondary}>
+            <a href={url} className={slip.forms.length === 0 && !fillable ? buttonPrimary : buttonSecondary}>
               <Smartphone className="w-5 h-5 shrink-0" aria-hidden="true" /> Lấy phiếu về điện thoại
             </a>
           )}

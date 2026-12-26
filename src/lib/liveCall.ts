@@ -1,4 +1,5 @@
 import { procedureData } from './procedureData';
+import { formForProcedure } from './forms';
 import { buildSlip, rankProcedures, Slip } from './procedures';
 import { TRUNG_TAM } from './trungTam';
 
@@ -74,6 +75,7 @@ function describe(slip: Slip): string {
     slip.duration && `Thời gian giải quyết: ${slip.duration}`,
     slip.fee && `Lệ phí: ${slip.fee}`,
     slip.notes.length > 0 && `Ghi chú: ${slip.notes.join('; ')}`,
+    formForProcedure(slip.code) && 'Điền đơn trên máy: có. Bà con nhờ điền đơn thì mời kết thúc cuộc gọi rồi bấm nút "Điền đơn giúp tôi" trên phiếu',
   ].filter(Boolean).join('\n');
 }
 

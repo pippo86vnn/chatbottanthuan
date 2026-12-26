@@ -9,6 +9,7 @@ import { useVoiceChat } from '../hooks/useVoiceChat';
 import { AnswerRating } from './AnswerRating';
 import { AnswerText } from './AnswerText';
 import { ContactCard } from './ContactInfo';
+import { FormFillBanner } from './FormFillBanner';
 import { HomeTopics } from './HomeTopics';
 import { LiveVoiceCall } from './LiveVoiceCall';
 import { NewsList } from './NewsList';
@@ -301,6 +302,7 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ isVisible, ref }) 
           <p className="mb-6 text-sm text-ink-soft">
             Không nhập số CCCD, số tài khoản. {!isKiosk && 'Khi gửi ảnh giấy tờ, hãy che thông tin không cần thiết. '}Nội dung được lưu để cải thiện hỗ trợ.
           </p>
+          <div className="mb-7"><FormFillBanner /></div>
           <HomeTopics onAsk={ask} />
         </div>
 

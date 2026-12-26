@@ -10,6 +10,7 @@ import rateLimit from "express-rate-limit";
 import { createClient } from "@supabase/supabase-js";
 import { sendTelegramAlert } from "./src/lib/telegram";
 import { findPhoneNumber, maskPersonalData } from "./src/lib/pii";
+import { formForProcedure } from "./src/lib/forms";
 import { NGUON } from "./src/lib/nguonTraLoi";
 import { buildSlip, FormRow, PROCEDURE_COLUMNS, ProcedureRow, rankProcedures } from "./src/lib/procedures";
 import { TRUNG_TAM } from "./src/lib/trungTam";
@@ -94,6 +95,7 @@ function describeProcedures(rows: ProcedureRow[], bieuMau: FormRow[]): string {
     let text = `Mã thủ tục: ${item.ma_thu_tuc}\nThủ tục: ${item.ten_thu_tuc || ''}\nMô tả: ${item.mo_ta_ngan || ''}\nHồ sơ và cách thức nộp: ${item.cach_thuc_nop || 'Chưa có thông tin'}\nThời gian xử lý: ${item.thoi_gian_xu_ly || 'Chưa có thông tin'}\nLệ phí: ${item.le_phi || 'Chưa có thông tin'}\nCăn cứ pháp lý: ${item.can_cu_phap_ly || 'Chưa có thông tin'}`;
     if (forms.length > 0) text += `\nBiểu mẫu đính kèm:\n` + forms.map((bm) => `- ${bm.ten_bieu_mau}: ${bm.link_tai}`).join('\n');
     if (videos.length > 0) text += `\nVideo hướng dẫn:\n` + videos.map((bm) => `- ${bm.tieu_de_video}: ${bm.link_video}`).join('\n');
+    if (formForProcedure(item.ma_thu_tuc)) text += `\nĐiền đơn trên máy: có`;
     return text;
   }).join('\n---\n');
 }
@@ -454,6 +456,7 @@ Bước 2: Nếu DỮ LIỆU NỘI BỘ trống hoặc không chứa câu trả 
 === PHIẾU HƯỚNG DẪN ===
 - Khi câu hỏi nói về ĐÚNG MỘT thủ tục có trong dữ liệu, dòng đầu tiên phải ghi đúng mẫu: MA_THU_TUC: <mã thủ tục>
   Hệ thống sẽ hiện ngay bên dưới câu trả lời Phiếu hướng dẫn của thủ tục đó, có đủ giấy tờ, thời gian, lệ phí, nơi nộp, căn cứ pháp lý, mẫu đơn và video. Vì vậy phần trả lời CHỈ viết 1 đến 3 câu ngắn, nói thẳng vào điều người dân hỏi, KHÔNG liệt kê lại cả phiếu.
+- Người dân nhờ điền đơn, điền tờ khai mà thủ tục có ghi "Điền đơn trên máy: có" thì mời bấm nút "Điền đơn giúp tôi" trên phiếu.
 - Khi chưa rõ người dân cần thủ tục nào, KHÔNG ghi MA_THU_TUC. Nêu tối đa 3 thủ tục phù hợp nhất, mỗi thủ tục 1 dòng, rồi hỏi lại 1 câu ngắn.
 - Khi câu hỏi không gắn với thủ tục cụ thể (giờ làm việc, địa chỉ, quy định chung), KHÔNG ghi MA_THU_TUC và trả lời tối đa 3 ý ngắn.${focus ? `
 - Người dân đang xem phiếu của thủ tục mã ${focus.ma_thu_tuc}. Câu hỏi không nhắc tên thủ tục khác thì hiểu là đang hỏi về thủ tục này.` : ''}
