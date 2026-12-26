@@ -7,15 +7,15 @@ declare global {
   }
 }
 
+/** Đọc câu hỏi thành chữ bằng nhận diện giọng nói có sẵn của trình duyệt (vi-VN). */
 export function useVoiceChat() {
   const [isRecording, setIsRecording] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [finalTranscript, setFinalTranscript] = useState('');
-  
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [isSupported] = useState(() => Boolean(window.SpeechRecognition || window.webkitSpeechRecognition));
+
   const recognitionRef = useRef<any>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const transcriptRef = useRef('');
 
   useEffect(() => {
@@ -46,6 +46,13 @@ export function useVoiceChat() {
       recognitionRef.current.onerror = (event: any) => {
         console.error('Lỗi nhận diện giọng nói:', event.error);
         setIsRecording(false);
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          setVoiceError('Chưa được phép dùng micro. Hãy cho phép micro trong cài đặt trình duyệt, hoặc gõ câu hỏi.');
+        } else if (event.error === 'no-speech') {
+          setVoiceError('Chưa nghe rõ. Bấm micro rồi nói lại gần điện thoại hơn.');
+        } else if (event.error !== 'aborted') {
+          setVoiceError('Chưa dùng được giọng nói lúc này. Bà con gõ câu hỏi giúp tôi.');
+        }
       };
     } else {
       console.warn('Trình duyệt không hỗ trợ Web Speech API.');
@@ -53,66 +60,27 @@ export function useVoiceChat() {
 
     return () => {
       if (recognitionRef.current) recognitionRef.current.stop();
-      if (audioRef.current) audioRef.current.pause();
     };
   }, []);
 
   const startRecording = () => {
-    if (recognitionRef.current && !isRecording && !isProcessing && !isPlaying) {
+    if (recognitionRef.current && !isRecording) {
       setTranscript('');
       setFinalTranscript('');
       transcriptRef.current = '';
+      setVoiceError(null);
       setIsRecording(true);
       try {
         recognitionRef.current.start();
       } catch (e) {
         console.error("Lỗi khi bắt đầu nhận diện", e);
+        setIsRecording(false);
       }
     }
   };
 
-  const playAudio = (base64String: string) => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-    }
+  /** Dừng nghe: phần đã nghe được coi như câu hỏi hoàn chỉnh. */
+  const stopRecording = () => recognitionRef.current?.stop();
 
-    const audioUrl = `data:audio/mp3;base64,${base64String}`;
-    audioRef.current = new Audio(audioUrl);
-    
-    setIsPlaying(true);
-    setIsProcessing(false);
-
-    audioRef.current.onended = () => {
-      setIsPlaying(false);
-    };
-
-    audioRef.current.onerror = () => {
-      console.error('Lỗi phát âm thanh');
-      setIsPlaying(false);
-    };
-
-    audioRef.current.play().catch(e => {
-      console.warn('Autoplay bị trình duyệt chặn.', e);
-      setIsPlaying(false);
-    });
-  };
-
-  const playWelcomeMessage = () => {
-    // Mock audio (tiếng beep ngắn hoặc rỗng)
-    const mockAudioBase64 = "SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAAEAAABIwB3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3//tQAAAEAAABkAAAAAAAARkFNRTMuMTAwA8AAAAAAAABRAAABCAAAAAAAAAAAAAAA//tQAAAEAAABkAAAAAAAARkFNRTMuMTAwA8AAAAAAAABRAAABCAAAAAAAAAAAAAAA";
-    playAudio(mockAudioBase64);
-  };
-
-  return {
-    isRecording,
-    isProcessing,
-    setIsProcessing,
-    isPlaying,
-    transcript,
-    finalTranscript,
-    setTranscript,
-    startRecording,
-    playAudio,
-    playWelcomeMessage
-  };
+  return { isSupported, voiceError, isRecording, transcript, finalTranscript, startRecording, stopRecording };
 }

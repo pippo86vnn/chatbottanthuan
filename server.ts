@@ -10,6 +10,9 @@ import rateLimit from "express-rate-limit";
 import { createClient } from "@supabase/supabase-js";
 import { sendTelegramAlert } from "./src/lib/telegram";
 import { findPhoneNumber, maskPersonalData } from "./src/lib/pii";
+import { NGUON } from "./src/lib/nguonTraLoi";
+import { buildSlip, FormRow, PROCEDURE_COLUMNS, ProcedureRow, rankProcedures } from "./src/lib/procedures";
+import { TRUNG_TAM } from "./src/lib/trungTam";
 
 // Nạp các biến môi trường từ .env.local và .env
 dotenv.config({ path: '.env.local' });
@@ -28,7 +31,7 @@ app.use(express.json({ limit: "5mb" }));
 const chatLimiter = rateLimit({
   windowMs: 1 * 60 * 1000,
   max: 15,
-  message: { error: "Bạn đã vượt quá giới hạn nhắn tin. Vui lòng thử lại sau 1 phút." }
+  message: { error: "Bà con vừa gửi nhiều câu hỏi liên tiếp. Vui lòng chờ 1 phút rồi thử lại." }
 });
 
 // Khởi tạo Supabase client trên server (dùng chung VITE_ env cho tiện, hoặc dùng SERVICE_ROLE_KEY nếu có)
@@ -43,15 +46,20 @@ if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
 // DỮ LIỆU THỦ TỤC CHO RAG (đọc ở server, client không được tự gửi context)
 // =========================================================================
 const PROCEDURE_CACHE_TTL_MS = 2 * 60 * 1000; // Cán bộ sửa thủ tục thì tối đa 2 phút sau chatbot thấy
-const MAX_CONTEXT_PROCEDURES = 12;
-let procedureCache: { loadedAt: number; thuTuc: any[]; bieuMau: any[] } | null = null;
+const MAX_CONTEXT_PROCEDURES = 8;
 
-async function loadProcedureData(): Promise<{ thuTuc: any[]; bieuMau: any[] }> {
+interface ProcedureData {
+  thuTuc: ProcedureRow[];
+  bieuMau: FormRow[];
+}
+let procedureCache: (ProcedureData & { loadedAt: number }) | null = null;
+
+async function loadProcedureData(): Promise<ProcedureData> {
   if (procedureCache && Date.now() - procedureCache.loadedAt < PROCEDURE_CACHE_TTL_MS) {
     return procedureCache;
   }
   const [thuTucRes, bieuMauRes] = await Promise.all([
-    supabase.from('thu_tuc').select('*'),
+    supabase.from('thu_tuc').select(PROCEDURE_COLUMNS),
     supabase.from('bieu_mau').select('*'),
   ]);
   if (thuTucRes.error || bieuMauRes.error) {
@@ -60,55 +68,60 @@ async function loadProcedureData(): Promise<{ thuTuc: any[]; bieuMau: any[] }> {
     if (procedureCache) return procedureCache;
     return { thuTuc: [], bieuMau: [] };
   }
-  procedureCache = { loadedAt: Date.now(), thuTuc: thuTucRes.data || [], bieuMau: bieuMauRes.data || [] };
+  procedureCache = {
+    loadedAt: Date.now(),
+    thuTuc: (thuTucRes.data as unknown as ProcedureRow[]) || [],
+    bieuMau: (bieuMauRes.data as FormRow[]) || [],
+  };
   return procedureCache;
 }
 
-// Chấm điểm thủ tục theo số từ khóa trùng khớp với câu hỏi, ghép thành context cho Gemini.
-async function buildProcedureContext(query: string): Promise<{ context: string; topProcedureName: string | null }> {
-  const empty = { context: '', topProcedureName: null };
-  if (!query.trim()) return empty;
+// Các thủ tục khớp câu hỏi nhất. focusCode là thủ tục của phiếu đang xem: câu hỏi tiếp như
+// "lệ phí bao nhiêu?" không nhắc lại tên thủ tục nên phải luôn kèm thủ tục đó.
+function findProcedures(thuTuc: ProcedureRow[], query: string, focusCode: string | null) {
+  const matches = rankProcedures(thuTuc, query).slice(0, MAX_CONTEXT_PROCEDURES).map((match) => match.row);
+  const focus = focusCode ? thuTuc.find((row) => row.ma_thu_tuc === focusCode) : undefined;
+  if (focus && !matches.includes(focus)) matches.push(focus);
+  return { matches, focus };
+}
 
-  const { thuTuc, bieuMau } = await loadProcedureData();
-  if (thuTuc.length === 0) return empty;
+function describeProcedures(rows: ProcedureRow[], bieuMau: FormRow[]): string {
+  return rows.map((item) => {
+    const related = bieuMau.filter((bm) => bm.ma_thu_tuc === item.ma_thu_tuc);
+    const forms = related.filter((bm) => bm.link_tai);
+    const videos = related.filter((bm) => bm.link_video);
 
-  const keywords = query.toLowerCase().split(/\s+/).filter((w) => w.trim().length > 2);
-  const bestMatches = thuTuc
-    .map((item: any) => {
-      let score = 0;
-      const title = (item.ten_thu_tuc || '').toLowerCase();
-      const desc = (item.mo_ta_ngan || '').toLowerCase();
-      const keywordsDb = (item.tu_khoa_tim_kiem || '').toLowerCase();
-      for (const kw of keywords) {
-        if (title.includes(kw)) score += 3;
-        if (keywordsDb.includes(kw)) score += 2;
-        if (desc.includes(kw)) score += 1;
-      }
-      return { item, score };
-    })
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, MAX_CONTEXT_PROCEDURES)
-    .map((x) => x.item);
-
-  if (bestMatches.length === 0) return empty;
-
-  const context = bestMatches.map((item: any) => {
-    const maThuTuc = item.ma_thu_tuc || '';
-    const relatedForms = maThuTuc ? bieuMau.filter((bm: any) => bm.ma_thu_tuc === maThuTuc && bm.ten_bieu_mau) : [];
-    const relatedVideos = maThuTuc ? bieuMau.filter((bm: any) => bm.ma_thu_tuc === maThuTuc && bm.tieu_de_video) : [];
-
-    let contextStr = `Thủ tục: ${item.ten_thu_tuc || ''}\nMô tả: ${item.mo_ta_ngan || ''}\nHồ sơ và cách thức nộp: ${item.cach_thuc_nop || 'Chưa có thông tin'}\nThời gian xử lý: ${item.thoi_gian_xu_ly || ''}\nLệ phí: ${item.le_phi || ''}\nCăn cứ pháp lý: ${item.can_cu_phap_ly || 'Chưa có thông tin'}`;
-    if (relatedForms.length > 0) {
-      contextStr += `\nBiểu mẫu đính kèm:\n` + relatedForms.map((bm: any) => `- ${bm.ten_bieu_mau}: ${bm.link_tai || 'Chưa có link'}`).join('\n');
-    }
-    if (relatedVideos.length > 0) {
-      contextStr += `\nVideo hướng dẫn:\n` + relatedVideos.map((bm: any) => `- ${bm.tieu_de_video}: ${bm.link_video || 'Chưa có link'}`).join('\n');
-    }
-    return contextStr;
+    let text = `Mã thủ tục: ${item.ma_thu_tuc}\nThủ tục: ${item.ten_thu_tuc || ''}\nMô tả: ${item.mo_ta_ngan || ''}\nHồ sơ và cách thức nộp: ${item.cach_thuc_nop || 'Chưa có thông tin'}\nThời gian xử lý: ${item.thoi_gian_xu_ly || 'Chưa có thông tin'}\nLệ phí: ${item.le_phi || 'Chưa có thông tin'}\nCăn cứ pháp lý: ${item.can_cu_phap_ly || 'Chưa có thông tin'}`;
+    if (forms.length > 0) text += `\nBiểu mẫu đính kèm:\n` + forms.map((bm) => `- ${bm.ten_bieu_mau}: ${bm.link_tai}`).join('\n');
+    if (videos.length > 0) text += `\nVideo hướng dẫn:\n` + videos.map((bm) => `- ${bm.tieu_de_video}: ${bm.link_video}`).join('\n');
+    return text;
   }).join('\n---\n');
+}
 
-  return { context, topProcedureName: bestMatches[0].ten_thu_tuc || null };
+// Model ghi "MA_THU_TUC: <mã>" ở dòng đầu khi câu hỏi nói về đúng một thủ tục.
+// Tách dòng đó ra; mã phải là một trong các thủ tục đã đưa cho model thì mới hiện phiếu.
+function readProcedureMarker(reply: string, rows: ProcedureRow[]) {
+  const line = /^.*MA_THU_TUC.*$/m.exec(reply)?.[0];
+  if (!line) return { text: reply.trim(), row: undefined };
+  const row = rows.find((item) => line.includes(item.ma_thu_tuc));
+  // Phòng khi model viết luôn câu trả lời trên cùng dòng với mã
+  const rest = row
+    ? line.slice(line.indexOf(row.ma_thu_tuc) + row.ma_thu_tuc.length).replace(/^[\s*:.,-]*(?:\([^)]*\))?[\s*:.,-]*/, '')
+    : '';
+  const text = reply.replace(line, () => rest).replace(/^.*MA_THU_TUC.*$\n?/gm, '').trim();
+  return { text, row };
+}
+
+// Câu chỉ chào hỏi hoặc cảm ơn: trả lời ngay, không gọi Gemini và không báo Telegram "thiếu dữ liệu"
+const SOCIAL_WORDS = new Set('xin chào hello hi alo a lô bạn em anh chị cô chú ad admin shop trợ lý ai cảm cám ơn nhiều lắm dạ vâng ok oke rồi nhé nha ạ tạm biệt mình tôi trung tâm'.split(' '));
+function smallTalkReply(question: string): string | null {
+  const words = question.toLowerCase().normalize('NFC').split(/[^\p{L}]+/u).filter(Boolean);
+  if (words.length === 0 || words.length > 8 || !words.every((word) => SOCIAL_WORDS.has(word))) return null;
+  if (words.includes('ơn')) return "Dạ, rất vui được hỗ trợ Quý bà con. Cần thêm thủ tục nào, bà con cứ hỏi tiếp.";
+  if (words.some((word) => ['chào', 'hello', 'hi', 'alo', 'lô'].includes(word))) {
+    return `Chào Quý bà con! Tôi là Trợ lý AI của ${TRUNG_TAM.ten} ${TRUNG_TAM.phuong}. Bà con cần làm thủ tục gì, cứ hỏi tự nhiên, ví dụ: "Làm khai sinh cho con cần gì?"`;
+  }
+  return null;
 }
 
 // =========================================================================
@@ -124,6 +137,7 @@ type ChatInput = {
   question: string;
   image: { data: string; mimeType: string } | null;
   sessionId: string;
+  focusCode: string | null; // mã thủ tục của phiếu gần nhất đang hiện trên màn hình
 };
 
 function parseChatInput(body: any): ChatInput | { error: string } {
@@ -166,6 +180,7 @@ function parseChatInput(body: any): ChatInput | { error: string } {
     question: last.content,
     image,
     sessionId,
+    focusCode: typeof body.ma_thu_tuc === 'string' ? body.ma_thu_tuc.slice(0, 40) : null,
   };
 }
 
@@ -244,14 +259,6 @@ function getAiClient(): GoogleGenAI {
   return aiClient;
 }
 
-
-
-async function getTTS(text: string) {
-  // Tạm tắt chức năng chuyển văn bản thành giọng nói (TTS) để tránh lỗi API
-  // Nếu muốn dùng lại, bạn cần thiết lập Google Cloud Service Account
-  return "";
-}
-
 // Chuẩn hóa đơn vị hành chính: Hiện nay không còn cấp Quận/Huyện, chỉ còn cấp Phường/Xã
 function cleanAdminUnits(text: string): string {
   if (!text) return text;
@@ -279,14 +286,16 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
   if ('error' in parsed) {
     return res.status(400).json({ error: parsed.error });
   }
-  const { history, question: userQuestion, image, sessionId } = parsed;
+  const { history, question: userQuestion, image, sessionId, focusCode } = parsed;
   const lastMessage = userQuestion;
 
   // Gửi câu trả lời kèm id nhật ký (để client đánh giá Like/Dislike theo id)
   const deadline = AbortSignal.timeout(CHAT_DEADLINE_MS);
-  const sendReply = async (reply: string, source: string) => {
+  const sendReply = async (reply: string, source: string, slip: ReturnType<typeof buildSlip> | null = null) => {
     const logId = await saveChatLog({ sessionId, question: userQuestion, reply, source, hasImage: Boolean(image) });
-    res.json({ reply, logId, audioBase64: await getTTS(reply) });
+    // Lời chào, xác nhận gọi lại là câu có sẵn: không kèm logId để giao diện khỏi hỏi đánh giá
+    const isFixedReply = source === NGUON.chaoHoi || source === NGUON.goiLai || source === NGUON.nhayCam;
+    res.json({ reply, slip, logId: isFixedReply ? undefined : logId });
   };
 
   try {
@@ -300,7 +309,7 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
       const replyText = foundPhoneNumber
         ? "Tôi đã ghi nhận số điện thoại của Quý bà con. Cán bộ phụ trách sẽ sớm gọi lại hỗ trợ."
         : "Tôi đã ghi nhận yêu cầu gọi lại. Quý bà con vui lòng để lại số điện thoại để cán bộ phụ trách liên hệ, hoặc gọi Hotline (028) 38.72.80.32.";
-      return await sendReply(replyText, 'Yêu cầu gọi lại');
+      return await sendReply(replyText, NGUON.goiLai);
     }
 
     // Trigger 2: Nội dung nhạy cảm (Security Alert)
@@ -310,8 +319,11 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
     if (isSensitive) {
       sendTelegramAlert('SECURITY', userQuestion);
       const replyText = "Xin lỗi, tôi là trợ lý ảo hỗ trợ thủ tục. Với các vấn đề khiếu nại, phản ánh, vui lòng liên hệ trực tiếp số điện thoại đường dây nóng của Trung tâm Phục vụ hành chính công Phường Tân Thuận ((028) 38.72.80.32).";
-      return await sendReply(replyText, 'Nội dung nhạy cảm');
+      return await sendReply(replyText, NGUON.nhayCam);
     }
+
+    const smallTalk = image ? null : smallTalkReply(userQuestion);
+    if (smallTalk) return await sendReply(smallTalk, NGUON.chaoHoi);
 
     // Chuẩn bị nội dung gửi đến Gemini
     const contents: any[] = [];
@@ -415,16 +427,17 @@ Hiện tại cơ sở dữ liệu nội bộ của phường chưa có dữ li�
     };
 
     // RAG chạy ở server: không tin context do client gửi lên
-    const { context, topProcedureName } = await buildProcedureContext(userQuestion);
-    const hasInternalContext = context.trim() !== '';
+    const { thuTuc, bieuMau } = await loadProcedureData();
+    const { matches, focus } = findProcedures(thuTuc, userQuestion, focusCode);
 
     let reply = "";
-    let source = topProcedureName || 'Dữ liệu nội bộ';
+    let source: string = NGUON.noiBo; // hoặc tên thủ tục, khi biết chắc câu hỏi nói về thủ tục nào
+    let slip: ReturnType<typeof buildSlip> | null = null;
 
-    if (!hasInternalContext) {
+    if (matches.length === 0) {
       // Trường hợp 1: Dữ liệu nội bộ không có kết quả -> Tìm kiếm Google qua Gemini Search Grounding
       reply = await callGeminiWithSearch();
-      source = 'Tra cứu Internet';
+      source = NGUON.internet;
     } else {
       // Trường hợp 2: Có dữ liệu nội bộ -> Ưu tiên trả lời từ dữ liệu nội bộ
       const systemInstruction = `Bạn là "Trợ lý AI hành chính công" của Trung tâm Phục vụ hành chính công phường Tân Thuận. Nhiệm vụ của bạn là hỗ trợ người dân và doanh nghiệp tra cứu thủ tục hành chính, giải đáp các thắc mắc về quy định, lịch tiếp công dân, địa chỉ liên hệ và thông tin hoạt động.
@@ -438,27 +451,29 @@ Hiện tại cơ sở dữ liệu nội bộ của phường chưa có dữ li�
 Bước 1: Kiểm tra xem câu hỏi có thể trả lời bằng DỮ LIỆU NỘI BỘ (bên dưới) hay không. Nếu có, BẮT BUỘC trả lời dựa trên dữ liệu đó. Nếu nơi nộp thông qua Cổng Dịch vụ công Quốc gia thì câu trả lời phải dẫn link đến [Cổng Dịch vụ công Quốc gia](https://dichvucong.gov.vn)
 Bước 2: Nếu DỮ LIỆU NỘI BỘ trống hoặc không chứa câu trả lời, hãy trả lời chính xác: "CHUA_CO_DU_LIEU_NOI_BO".
 
+=== PHIẾU HƯỚNG DẪN ===
+- Khi câu hỏi nói về ĐÚNG MỘT thủ tục có trong dữ liệu, dòng đầu tiên phải ghi đúng mẫu: MA_THU_TUC: <mã thủ tục>
+  Hệ thống sẽ hiện ngay bên dưới câu trả lời Phiếu hướng dẫn của thủ tục đó, có đủ giấy tờ, thời gian, lệ phí, nơi nộp, căn cứ pháp lý, mẫu đơn và video. Vì vậy phần trả lời CHỈ viết 1 đến 3 câu ngắn, nói thẳng vào điều người dân hỏi, KHÔNG liệt kê lại cả phiếu.
+- Khi chưa rõ người dân cần thủ tục nào, KHÔNG ghi MA_THU_TUC. Nêu tối đa 3 thủ tục phù hợp nhất, mỗi thủ tục 1 dòng, rồi hỏi lại 1 câu ngắn.
+- Khi câu hỏi không gắn với thủ tục cụ thể (giờ làm việc, địa chỉ, quy định chung), KHÔNG ghi MA_THU_TUC và trả lời tối đa 3 ý ngắn.${focus ? `
+- Người dân đang xem phiếu của thủ tục mã ${focus.ma_thu_tuc}. Câu hỏi không nhắc tên thủ tục khác thì hiểu là đang hỏi về thủ tục này.` : ''}
+
 === QUY TẮC DANH XƯNG & ĐƠN VỊ HÀNH CHÍNH ===
 - TUYỆT ĐỐI KHÔNG dùng "Ủy ban nhân dân Phường Tân Thuận" hay "UBND Phường Tân Thuận".
 - LUÔN dùng đúng cụm từ: "Trung tâm Phục vụ hành chính công phường Tân Thuận".
 - TUYỆT ĐỐI KHÔNG dùng các từ: "quận", "huyện", "cấp quận", "cấp huyện", "quận/huyện". Hiện nay địa phương không còn cấp Quận/Huyện, CHỈ dùng cấp "phường/xã".
 
 === QUY TẮC TRÌNH BÀY (UI/UX) ===
-- Khi tư vấn 1 thủ tục cụ thể, bắt buộc đúng 3 ý theo thứ tự, mỗi ý CHỈ xuất hiện 1 LẦN DUY NHẤT, KHÔNG lặp lại nội dung giữa các ý:
-  1. Giấy tờ cần chuẩn bị (chỉ liệt kê hồ sơ — KHÔNG nhắc lại cách nộp ở đây).
-  2. Thời gian xử lý & Lệ phí.
-  3. Căn cứ pháp lý — CHỈ thêm nếu dữ liệu nội bộ có sẵn số hiệu, trích dẫn CHÍNH XÁC nguyên văn, không viết tắt, không suy diễn, không tự bịa. Nếu dữ liệu không có, bỏ hẳn ý này, không đoán.
-- Dùng số thứ tự (1, 2, 3...), KHÔNG dùng ký tự đặc biệt (*, #) hay gạch đầu dòng (-, •).
+- Có nhiều ý thì dùng số thứ tự (1, 2, 3...), KHÔNG dùng ký tự đặc biệt (*, #) hay gạch đầu dòng (-, •).
 - Tách các đoạn bằng 1 dòng trống để dễ đọc trên điện thoại.
+- Số tiền, thời hạn, số hiệu văn bản phải chép ĐÚNG như dữ liệu, không viết tắt, không suy diễn, không tự bịa.
+- Đường link BẮT BUỘC định dạng Markdown ngắn gọn: [Tên](URL). TUYỆT ĐỐI KHÔNG dán nguyên URL dài vì sẽ vỡ dòng trên điện thoại. KHÔNG tự tạo link nếu dữ liệu không có.
 
-=== BIỂU MẪU & VIDEO HƯỚNG DẪN (nếu dữ liệu có) ===
-- Nếu dữ liệu nội bộ có link biểu mẫu/video, thêm 1 đoạn RIÊNG, ĐẶT SAU CÙNG (sau ý số 3), KHÔNG chèn vào giữa các ý 1-3.
-- BẮT BUỘC định dạng Markdown ngắn gọn: [Tên biểu mẫu](URL) — TUYỆT ĐỐI KHÔNG dán nguyên URL dài làm chữ hiển thị, vì sẽ vỡ dòng trên điện thoại.
-  Ví dụ đúng: [Tải mẫu đơn](https://...) rồi xuống dòng [Xem video hướng dẫn](https://...)
-- KHÔNG tự tạo link nếu dữ liệu không có.
+THÔNG TIN TRUNG TÂM:
+Địa chỉ: ${TRUNG_TAM.diaChi}. Giờ làm việc: ${TRUNG_TAM.gioLamViec}. Hotline: ${TRUNG_TAM.hotline}. [Zalo OA](${TRUNG_TAM.zalo}).
 
 DỮ LIỆU THỦ TỤC LIÊN QUAN:
-${context}`;
+${describeProcedures(matches, bieuMau)}`;
 
       const response = await getAiClient().models.generateContent({
         model: "gemini-3.8-flash",
@@ -471,7 +486,7 @@ ${context}`;
         }
       });
 
-      const initialReply = response.text || "Xin lỗi, tôi không thể trả lời lúc này.";
+      const { text: initialReply, row: procedure } = readProcedureMarker(response.text || "Xin lỗi, tôi không thể trả lời lúc này.", matches);
 
       // Kiểm tra nếu Gemini xác nhận không có thông tin trong dữ liệu nội bộ
       const rejectionPatterns = [
@@ -483,19 +498,24 @@ ${context}`;
         "không tìm thấy thủ tục",
         "chưa có thông tin"
       ];
-      const isRejection = rejectionPatterns.some(pattern => initialReply.toLowerCase().includes(pattern));
+      // Đã chỉ ra được thủ tục thì "chưa có thông tin về lệ phí" vẫn là câu trả lời, không phải từ chối
+      const isRejection = !procedure && rejectionPatterns.some(pattern => initialReply.toLowerCase().includes(pattern));
 
       if (isRejection) {
         // Fallback sang Google Search
         reply = await callGeminiWithSearch();
-        source = 'Tra cứu Internet';
+        source = NGUON.internet;
       } else {
-        reply = initialReply;
+        reply = initialReply || "Dạ, đây là phiếu hướng dẫn của thủ tục này.";
+        if (procedure) {
+          slip = buildSlip(procedure, bieuMau);
+          source = procedure.ten_thu_tuc;
+        }
       }
     }
 
     reply = cleanAdminUnits(reply);
-    await sendReply(reply, source);
+    await sendReply(reply, source, slip);
   } catch (err: any) {
     console.error("Chat API error:", err);
     if (res.headersSent) return;
@@ -553,7 +573,7 @@ Hiện dữ liệu nội bộ của phường không có thủ tục này. Bạn
     if (kind === 'other') {
       return res.status(500).json({ error: "Lỗi tra cứu giọng nói", reply: "Không tìm thấy thông tin phù hợp." });
     }
-    // Trả 200 để useLiveVoice chuyển nguyên câu này cho model nói lại với người dân
+    // Trả 200 để cuộc gọi (src/lib/liveCall.ts) chuyển nguyên câu này cho model nói lại với người dân
     res.json({ reply: "Hệ thống tra cứu đang quá tải. Hãy nói với người dân: hiện chưa tra cứu được, vui lòng gọi hotline (028) 38.72.80.32." });
   }
 });
@@ -566,7 +586,7 @@ Hiện dữ liệu nội bộ của phường không có thủ tục này. Bạn
 const rateChatLimiter = rateLimit({
   windowMs: 1 * 60 * 1000,
   max: 30,
-  message: { error: "Bạn đã gửi đánh giá quá nhiều lần. Vui lòng thử lại sau 1 phút." }
+  message: { error: "Bà con vừa gửi nhiều đánh giá liên tiếp. Vui lòng chờ 1 phút rồi thử lại." }
 });
 
 // API đánh giá chat: chỉ sửa được dòng nhật ký thuộc đúng phiên chat của mình
@@ -633,7 +653,7 @@ const activeVoiceIps = new Map<string, number>();
 const voiceSessionLimiter = rateLimit({
   windowMs: 1 * 60 * 1000,
   max: 6,
-  message: { error: "Bạn đã yêu cầu khởi tạo cuộc gọi thoại quá nhiều lần. Vui lòng thử lại sau 1 phút." }
+  message: { error: "Bà con vừa gọi nhiều lần liên tiếp. Vui lòng chờ 1 phút rồi gọi lại." }
 });
 
 // Endpoint cấp vé kết nối WebSocket thoại bảo mật (Handshake Ticket)
@@ -643,7 +663,7 @@ app.post("/api/voice/session", voiceSessionLimiter, (req, res) => {
   const currentIpCalls = activeVoiceIps.get(clientIp) || 0;
   if (currentIpCalls >= MAX_VOICE_CALLS_PER_IP) {
     return res.status(429).json({
-      error: "Bạn đang có một phiên gọi thoại đang hoạt động. Vui lòng kết thúc cuộc gọi trước khi tạo mới."
+      error: "Mạng này đang có một cuộc gọi khác. Bà con chờ cuộc gọi đó kết thúc, hoặc gõ câu hỏi vào khung chat."
     });
   }
 
@@ -651,7 +671,7 @@ app.post("/api/voice/session", voiceSessionLimiter, (req, res) => {
   for (const count of activeVoiceIps.values()) totalActive += count;
   if (totalActive >= MAX_GLOBAL_VOICE_CALLS) {
     return res.status(503).json({
-      error: "Hệ thống tổng đài thoại AI đang phục vụ tối đa lượt gọi cùng lúc. Quý bà con vui lòng thử lại sau ít phút."
+      error: "Đang có nhiều người gọi cùng lúc. Bà con gọi lại sau ít phút, hoặc gõ câu hỏi vào khung chat."
     });
   }
 
@@ -693,9 +713,13 @@ const AUTHORITATIVE_LIVE_SETUP = {
 === QUY TẮC TÌM KIẾM DỮ LIỆU ===
 - Không tự bịa thông tin. Phải dùng công cụ "tra_cuu_thu_tuc" khi người dân hỏi về thủ tục cụ thể.
 - Nếu kết quả trả về thông tin tra cứu từ Internet, hãy nói lại thật tự nhiên trong 2-3 câu ngắn: Nêu rõ cơ quan giải quyết (cấp phường/xã) và giấy tờ cơ bản cần chuẩn bị.
-- Nếu hoàn toàn không tìm thấy, hãy nói: "Dạ xin lỗi anh chị, hiện tôi chưa tìm thấy thủ tục này. Anh chị vui lòng liên hệ trực tiếp Bộ phận Một cửa Số 342 Huỳnh Tấn Phát, phường Tân Thuận, hoặc gọi số (028) 38.72.80.32 để được hỗ trợ ạ."`
+- Nếu hoàn toàn không tìm thấy, hãy nói: "Dạ xin lỗi anh chị, hiện tôi chưa tìm thấy thủ tục này. Anh chị vui lòng liên hệ trực tiếp Bộ phận Một cửa Số 342 Huỳnh Tấn Phát, phường Tân Thuận, hoặc gọi số (028) 38.72.80.32 để được hỗ trợ ạ."
+- Kết thúc cuộc gọi, màn hình của người dân sẽ hiện Phiếu hướng dẫn đầy đủ của thủ tục vừa tra. Vì vậy chỉ nói những giấy tờ chính, rồi nhắc: "Dạ, kết thúc cuộc gọi thì phiếu hướng dẫn đầy đủ sẽ hiện trên màn hình ạ."`
       }]
     },
+    // Phụ đề hai chiều cho người nghe kém và để bà con biết trợ lý hiểu đúng câu hỏi chưa
+    inputAudioTranscription: {},
+    outputAudioTranscription: {},
     tools: [
       {
         functionDeclarations: [
@@ -723,6 +747,10 @@ const AUTHORITATIVE_LIVE_SETUP = {
   }
 };
 
+// Server chủ động kết thúc: màn hình gọi (src/lib/liveCall.ts) hiện nguyên văn lý do cho người dân.
+// Lý do tối đa 123 byte, mỗi chữ có dấu chiếm 2-3 byte.
+const PLANNED_END_CODE = 4000;
+
 async function startServer() {
   const server = http.createServer(app);
 
@@ -732,15 +760,15 @@ async function startServer() {
   wss.on("connection", (clientWs: WebSocket) => {
     const clientIp = (clientWs as any).clientIp || "unknown";
 
-    // Tăng số lượng kết nối của IP
-    activeVoiceIps.set(clientIp, (activeVoiceIps.get(clientIp) || 0) + 1);
-
     const geminiKey = process.env.GEMINI_API_KEY;
     if (!geminiKey) {
       console.error("[Live Voice Proxy] Lỗi: Chưa cấu hình GEMINI_API_KEY trên server.");
       clientWs.close(1008, "Chưa cấu hình GEMINI_API_KEY trên máy chủ");
       return;
     }
+
+    // Tăng số lượng kết nối của IP (sau khi chắc chắn mở được cuộc gọi, để cleanup luôn trừ lại)
+    activeVoiceIps.set(clientIp, (activeVoiceIps.get(clientIp) || 0) + 1);
 
     const geminiWsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${geminiKey}`;
     const geminiWs = new WebSocket(geminiWsUrl);
@@ -767,7 +795,7 @@ async function startServer() {
     const maxDurationTimer = setTimeout(() => {
       if (clientWs.readyState === WebSocket.OPEN) {
         console.log(`[Live Voice Security] Đã đạt thời lượng tối đa 5 phút cho IP: ${clientIp}`);
-        clientWs.close(1000, "Cuộc gọi đã đạt giới hạn tối đa 5 phút.");
+        clientWs.close(PLANNED_END_CODE, "Cuộc gọi đã đủ 5 phút. Bà con có thể gọi lại.");
       }
       if (geminiWs.readyState === WebSocket.OPEN) geminiWs.close();
     }, 5 * 60 * 1000);
@@ -779,7 +807,7 @@ async function startServer() {
       idleTimer = setTimeout(() => {
         if (clientWs.readyState === WebSocket.OPEN) {
           console.log(`[Live Voice Security] Ngắt kết nối do không có dữ liệu âm thanh trong 60s. IP: ${clientIp}`);
-          clientWs.close(1000, "Ngắt kết nối do không nhận được tín hiệu âm thanh.");
+          clientWs.close(PLANNED_END_CODE, "Không nhận được âm thanh từ micro nên cuộc gọi đã kết thúc.");
         }
         if (geminiWs.readyState === WebSocket.OPEN) geminiWs.close();
       }, 60 * 1000);
@@ -851,7 +879,9 @@ async function startServer() {
     geminiWs.on("close", (code, reason) => {
       cleanup();
       if (clientWs.readyState === WebSocket.OPEN) {
-        clientWs.close(code, reason.toString());
+        console.warn(`[Live Voice Proxy] Google đóng cuộc gọi: ${code} ${reason}`);
+        // Không chuyển nguyên mã: 1005/1006 (ngắt không kèm mã) làm thư viện ws ném lỗi và sập cả server
+        clientWs.close(1011, reason.toString());
       }
     });
 

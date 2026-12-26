@@ -1,5 +1,3 @@
-import { supabase } from './lib/supabase';
-
 // =========================================================================
 // SESSION ID — dùng để nối câu hỏi/đánh giá đúng người dùng, đúng phiên chat.
 // =========================================================================
@@ -26,6 +24,11 @@ export function getSessionId(): string {
     window.sessionStorage.setItem(SESSION_STORAGE_KEY, sessionId);
   }
   return sessionId;
+}
+
+/** Kiosk hết lượt một người: người sau là phiên chat mới. */
+export function resetSession() {
+  window.sessionStorage?.removeItem(SESSION_STORAGE_KEY);
 }
 
 // =========================================================================

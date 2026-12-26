@@ -1,86 +1,86 @@
+@import "@fontsource/be-vietnam-pro/400.css";
+@import "@fontsource/be-vietnam-pro/500.css";
+@import "@fontsource/be-vietnam-pro/600.css";
+@import "@fontsource/be-vietnam-pro/700.css";
 @import "tailwindcss";
 
 @theme {
-  --color-admin-50: var(--admin-50);
-  --color-admin-100: var(--admin-100);
-  --color-admin-200: var(--admin-200);
-  --color-admin-300: var(--admin-300);
-  --color-admin-400: var(--admin-400);
-  --color-admin-500: var(--admin-500);
-  --color-admin-600: var(--admin-600);
-  --color-admin-700: var(--admin-700);
-  --color-admin-800: var(--admin-800);
-  --color-admin-900: var(--admin-900);
-  --color-admin-950: var(--admin-950);
+  --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+
+  /* Xanh thương hiệu: 700 là màu nút chính, 50 là nền nhấn nhẹ */
+  --color-admin-50: #e8f0fa;
+  --color-admin-100: #d3e2f5;
+  --color-admin-200: #adc8ea;
+  --color-admin-300: #7da7db;
+  --color-admin-400: #4a82c6;
+  --color-admin-500: #2b6cb8;
+  --color-admin-600: #155cab;
+  --color-admin-700: #0b4f9e;
+  --color-admin-800: #083c79;
+  --color-admin-900: #0a2f5c;
+  --color-admin-950: #0b2241;
+
+  /* Màu nền, chữ, đường kẻ của giao diện người dân */
+  --color-ink: #13233a;
+  --color-ink-soft: #4a5a70;
+  --color-line: #d9e0e9;
+  --color-paper: #f4f6f9;
+  --color-alert: #b3261e;
+  --color-done: #1c7448;
 }
 
-:root {
-  /* Default to blue */
-  --admin-50: #eff6ff;
-  --admin-100: #dbeafe;
-  --admin-200: #bfdbfe;
-  --admin-300: #93c5fd;
-  --admin-400: #60a5fa;
-  --admin-500: #3b82f6;
-  --admin-600: #2563eb;
-  --admin-700: #1d4ed8;
-  --admin-800: #1e40af;
-  --admin-900: #1e3a8a;
-  --admin-950: #172554;
-}
-
-[data-theme="red"] {
-  --admin-50: #fef2f2;
-  --admin-100: #fee2e2;
-  --admin-200: #fecaca;
-  --admin-300: #fca5a5;
-  --admin-400: #f87171;
-  --admin-500: #ef4444;
-  --admin-600: #dc2626;
-  --admin-700: #b91c1c;
-  --admin-800: #991b1b;
-  --admin-900: #7f1d1d;
-  --admin-950: #450a0a;
-}
-
-[data-theme="green"] {
-  --admin-50: #f0fdf4;
-  --admin-100: #dcfce7;
-  --admin-200: #bbf7d0;
-  --admin-300: #86efac;
-  --admin-400: #4ade80;
-  --admin-500: #22c55e;
-  --admin-600: #16a34a;
-  --admin-700: #15803d;
-  --admin-800: #166534;
-  --admin-900: #14532d;
-  --admin-950: #052e16;
-}
-
-@keyframes marquee {
-  0% {
-    transform: translateX(0);
+@layer base {
+  :focus-visible {
+    outline: 3px solid #f2a900;
+    outline-offset: 2px;
   }
-  100% {
-    transform: translateX(-50%);
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #b8c5d6 transparent;
   }
 }
 
-.animate-marquee {
-  display: inline-flex;
-  white-space: nowrap;
-  animation: marquee 60s linear infinite;
-  will-change: transform;
+/* Sóng âm trên màn hình gọi: lúc nghe thì cao thấp theo giọng bà con (--level do micro đo), lúc trả lời thì tự nhấp nhô */
+.voice-bars {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 6rem;
 }
 
-.animate-marquee:hover,
-.animate-marquee:focus,
-.animate-marquee:active {
-  animation-play-state: paused;
+.voice-bars i {
+  width: 0.65rem;
+  height: 100%;
+  border-radius: 0.35rem;
+  background: #fff;
+  transform: scaleY(calc(0.14 + var(--level, 0) * var(--reach, 0.5)));
+  transition: transform 100ms linear;
 }
 
-/* Hide chat messages & input when video modal is active */
-body.is-video-playing .chat-container,
-body.is-video-playing .chat-input-wrapper {
-  display: none !important;
+.voice-bars i:nth-child(2),
+.voice-bars i:nth-child(6) { --reach: 0.65; }
+.voice-bars i:nth-child(3),
+.voice-bars i:nth-child(5) { --reach: 0.78; }
+.voice-bars i:nth-child(4) { --reach: 0.86; }
+
+.voice-bars[data-phase='speaking'] i { animation: voice-bar 1s ease-in-out infinite alternate; }
+.voice-bars[data-phase='connecting'] i,
+.voice-bars[data-phase='thinking'] i { opacity: 0.5; }
+.voice-bars i:nth-child(2n) { animation-delay: -0.45s; }
+.voice-bars i:nth-child(3n) { animation-delay: -0.8s; }
+
+@keyframes voice-bar {
+  from { transform: scaleY(0.2); }
+  to { transform: scaleY(0.9); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
