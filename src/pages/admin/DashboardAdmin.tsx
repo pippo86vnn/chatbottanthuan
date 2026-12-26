@@ -243,7 +243,7 @@ const IncompleteProcedures: React.FC = () => {
   const incomplete = data?.procedures.filter((row) => missingInfo(buildSlip(row, [])).length > 0).length;
   if (!data || !incomplete) return null;
   return (
-    <p className="mb-5 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
+    <p className="mb-5 flex items-start gap-3 rounded-xl border border-gold bg-gold/15 px-4 py-3">
       <TriangleAlert className="w-5 h-5 mt-0.5 shrink-0" aria-hidden="true" />
       <span>
         {incomplete} trong {data.procedures.length} thủ tục chưa ghi đủ nơi nộp, lệ phí, thời gian giải quyết hoặc giấy tờ.{' '}
@@ -277,14 +277,14 @@ export const DashboardAdmin: React.FC = () => {
       <IncompleteProcedures />
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
-        <div role="group" aria-label="Khoảng thời gian" className="inline-flex rounded-lg border border-slate-300 bg-white overflow-hidden">
+        <div role="group" aria-label="Khoảng thời gian" className="inline-flex rounded-lg border border-admin-500 bg-white overflow-hidden">
           {PERIODS.map((item) => (
             <button
               key={item.days}
               type="button"
               aria-pressed={item === period}
               onClick={() => setPeriod(item)}
-              className="min-h-11 px-4 font-medium border-l border-slate-300 first:border-l-0 -outline-offset-2 hover:bg-admin-50 aria-pressed:bg-admin-700 aria-pressed:text-white"
+              className="min-h-11 px-4 font-medium border-l border-admin-500 first:border-l-0 -outline-offset-2 hover:bg-admin-50 aria-pressed:bg-admin-700 aria-pressed:text-white aria-pressed:[--focus-ring:#fff]"
             >
               {item.label}
             </button>

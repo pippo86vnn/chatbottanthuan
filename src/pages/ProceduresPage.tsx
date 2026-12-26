@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, FileDown, Loader2, MessageSquareText, Play, Search, X } from 'lucide-react';
 import { ProcedureSlip } from '../components/ProcedureSlip';
-import { buttonPrimary, card } from '../components/ui';
+import { buttonPrimary, card, sectionTitle, tile } from '../components/ui';
 import { getYouTubeId, VideoDialog } from '../components/VideoDialog';
 import { fieldHref, isFieldPath, procedureHref, TAB_HASH } from '../hooks/useHashRoute';
 import { FaqRow, faqData, procedureData, ProcedureData, useCached } from '../lib/procedureData';
@@ -21,7 +21,7 @@ interface ProceduresPageProps {
 }
 
 const rowLink = 'flex items-center gap-3 min-h-13 px-4 py-3 text-left hover:bg-admin-50 -outline-offset-2';
-const chevron = <ChevronRight className="w-5 h-5 shrink-0 text-ink-soft" aria-hidden="true" />;
+const chevron = <ChevronRight className="w-5 h-5 shrink-0 text-admin-600" aria-hidden="true" />;
 
 const ProcedureList: React.FC<{ rows: ProcedureRow[]; showField?: boolean }> = ({ rows, showField = false }) => (
   <ul className={`${card} divide-y divide-line overflow-hidden`}>
@@ -45,7 +45,7 @@ const FaqAccordion: React.FC<{ faqs: FaqRow[] }> = ({ faqs }) => (
       <details key={faq.id ?? faq.cau_hoi_goc} className="group">
         <summary className={`${rowLink} list-none cursor-pointer [&::-webkit-details-marker]:hidden`}>
           <span className="flex-1 font-medium">{faq.cau_hoi_goc}</span>
-          <ChevronDown className="w-5 h-5 shrink-0 text-ink-soft transition-transform group-open:rotate-180" aria-hidden="true" />
+          <ChevronDown className="w-5 h-5 shrink-0 text-admin-600 transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>
         <p className="px-4 pb-4 whitespace-pre-wrap wrap-anywhere [tab-size:2]">{faq.cau_tra_loi_can_bo}</p>
       </details>
@@ -61,7 +61,7 @@ const VideoGrid: React.FC<{ videos: SlipLink[] }> = ({ videos }) => {
         const youtubeId = getYouTubeId(video.url);
         if (!youtubeId) {
           return (
-            <a key={video.url} href={video.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 min-h-11 font-medium text-admin-800 underline underline-offset-4">
+            <a key={video.url} href={video.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 min-h-11 font-medium text-admin-700 underline underline-offset-4">
               <Play className="w-5 h-5 shrink-0" aria-hidden="true" /> {video.label}
             </a>
           );
@@ -92,12 +92,12 @@ const AskAssistant: React.FC<{ label: string; onClick: () => void }> = ({ label,
 );
 
 const Breadcrumb: React.FC<{ field?: string }> = ({ field }) => (
-  <nav aria-label="Vị trí trang" className="flex flex-wrap items-center text-admin-800 font-medium mb-2">
-    <a href={TAB_HASH.procedures} className="inline-flex items-center min-h-11 underline underline-offset-4 hover:text-admin-950">Thủ tục</a>
+  <nav aria-label="Vị trí trang" className="flex flex-wrap items-center text-admin-700 font-medium mb-2">
+    <a href={TAB_HASH.procedures} className="inline-flex items-center min-h-11 underline underline-offset-4 hover:text-admin-800">Thủ tục</a>
     {field && (
       <>
         <ChevronRight className="w-5 h-5 mx-1 text-ink-soft" aria-hidden="true" />
-        <a href={fieldHref(field)} className="inline-flex items-center min-h-11 underline underline-offset-4 hover:text-admin-950">{field}</a>
+        <a href={fieldHref(field)} className="inline-flex items-center min-h-11 underline underline-offset-4 hover:text-admin-800">{field}</a>
       </>
     )}
   </nav>
@@ -139,8 +139,8 @@ const Landing: React.FC<{ data: ProcedureData; onAsk: (question: string) => void
       <h1 className="text-2xl sm:text-3xl font-bold leading-tight">Thủ tục và biểu mẫu</h1>
       <p className="text-ink-soft mt-1.5 mb-4">Xem giấy tờ cần chuẩn bị, thời gian, lệ phí và tải mẫu đơn.</p>
 
-      <div className="flex items-center gap-1 mb-6 bg-white border-2 border-admin-700 rounded-xl p-1 pl-3 focus-within:ring-4 focus-within:ring-admin-100">
-        <Search className="w-5 h-5 text-admin-800 shrink-0" aria-hidden="true" />
+      <div className="flex items-center gap-1 mb-6 bg-white border-2 border-admin-500 rounded-xl p-1 pl-3 focus-within:border-admin-700 focus-within:ring-4 focus-within:ring-admin-100">
+        <Search className="w-5 h-5 text-admin-700 shrink-0" aria-hidden="true" />
         <input
           type="text"
           value={query}
@@ -149,7 +149,7 @@ const Landing: React.FC<{ data: ProcedureData; onAsk: (question: string) => void
           placeholder="VD: khai sinh"
           autoComplete="off"
           enterKeyHint="search"
-          className="flex-1 min-w-0 min-h-11 px-2 text-base bg-transparent outline-none placeholder:text-slate-500"
+          className="flex-1 min-w-0 min-h-11 px-2 text-base bg-transparent outline-none placeholder:text-gray-500"
         />
         {query && (
           <button type="button" onClick={() => changeQuery('')} aria-label="Xóa từ khóa" className="grid place-items-center min-w-11 min-h-11 rounded-lg text-ink-soft hover:bg-admin-50">
@@ -161,7 +161,7 @@ const Landing: React.FC<{ data: ProcedureData; onAsk: (question: string) => void
       {isSearching ? (
         <div className="space-y-8">
           <section>
-            <h2 role="status" className="font-semibold text-lg mb-3">
+            <h2 role="status" className={sectionTitle}>
               {exact.length > 0 ? `${exact.length} thủ tục phù hợp` : 'Chưa thấy thủ tục đúng như vậy'}
             </h2>
             {exact.length > 0 && <ProcedureList rows={exact.slice(0, MAX_RESULTS)} showField />}
@@ -169,13 +169,13 @@ const Landing: React.FC<{ data: ProcedureData; onAsk: (question: string) => void
           </section>
           {related.length > 0 && (
             <section>
-              <h2 className="font-semibold text-lg mb-3">Có thể liên quan</h2>
+              <h2 className={sectionTitle}>Có thể liên quan</h2>
               <ProcedureList rows={related} showField />
             </section>
           )}
           {matchedFaqs.length > 0 && (
             <section>
-              <h2 className="font-semibold text-lg mb-3">Câu hỏi thường gặp</h2>
+              <h2 className={sectionTitle}>Câu hỏi thường gặp</h2>
               <FaqAccordion faqs={matchedFaqs} />
             </section>
           )}
@@ -189,16 +189,16 @@ const Landing: React.FC<{ data: ProcedureData; onAsk: (question: string) => void
       ) : (
         <div className="space-y-8">
           <section>
-            <h2 className="font-semibold text-lg mb-3">Thủ tục thường gặp</h2>
+            <h2 className={sectionTitle}>Thủ tục thường gặp</h2>
             <ProcedureList rows={common} />
           </section>
 
           <section>
-            <h2 className="font-semibold text-lg mb-3">Tất cả {data.procedures.length} thủ tục theo lĩnh vực</h2>
+            <h2 className={sectionTitle}>Tất cả {data.procedures.length} thủ tục theo lĩnh vực</h2>
             <ul className="grid sm:grid-cols-2 gap-2.5">
               {fields.map(([field, count]) => (
                 <li key={field}>
-                  <a href={fieldHref(field)} className={`${card} flex items-center gap-3 min-h-16 h-full px-4 py-3 hover:border-admin-700`}>
+                  <a href={fieldHref(field)} className={`${tile} flex items-center gap-3 min-h-16 h-full px-4 py-3`}>
                     <span className="flex-1 min-w-0">
                       <span className="block font-semibold">{field}</span>
                       <span className="block text-sm text-ink-soft">{count} thủ tục</span>
@@ -212,14 +212,14 @@ const Landing: React.FC<{ data: ProcedureData; onAsk: (question: string) => void
 
           {faqs && faqs.length > 0 && (
             <section>
-              <h2 className="font-semibold text-lg mb-3">Câu hỏi thường gặp</h2>
+              <h2 className={sectionTitle}>Câu hỏi thường gặp</h2>
               <FaqAccordion faqs={faqs} />
             </section>
           )}
 
           {otherForms.length > 0 && (
             <section>
-              <h2 className="font-semibold text-lg mb-3">Mẫu đơn khác</h2>
+              <h2 className={sectionTitle}>Mẫu đơn khác</h2>
               <ul className={`${card} divide-y divide-line overflow-hidden`}>
                 {otherForms.map((form) => (
                   <li key={form.id}>
@@ -236,7 +236,7 @@ const Landing: React.FC<{ data: ProcedureData; onAsk: (question: string) => void
 
           {videos.length > 0 && (
             <section>
-              <h2 className="font-semibold text-lg mb-3">Video hướng dẫn</h2>
+              <h2 className={sectionTitle}>Video hướng dẫn</h2>
               <VideoGrid videos={videos} />
             </section>
           )}

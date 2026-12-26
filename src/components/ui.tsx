@@ -4,11 +4,15 @@ import { X } from 'lucide-react';
 const buttonBase =
   'inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-lg border font-semibold leading-snug text-center disabled:opacity-60';
 export const buttonPrimary = `${buttonBase} bg-admin-700 border-admin-700 text-white hover:bg-admin-800`;
-export const buttonSecondary = `${buttonBase} bg-white border-slate-300 text-admin-800 hover:bg-admin-50 hover:border-admin-700`;
+export const buttonSecondary = `${buttonBase} bg-white border-admin-500 text-admin-700 hover:bg-admin-50 hover:border-admin-700`;
 export const buttonDanger = `${buttonBase} bg-alert border-alert text-white hover:bg-red-900`;
 
-export const iconButton = 'grid place-items-center min-w-11 min-h-11 rounded-lg shrink-0 text-admin-800 hover:bg-admin-50';
+export const iconButton = 'grid place-items-center min-w-11 min-h-11 rounded-lg shrink-0 text-admin-700 hover:bg-admin-50';
 export const card = 'bg-white border border-line rounded-xl';
+/** Ô danh mục (việc thường làm, lĩnh vực) */
+export const tile = 'bg-paper rounded-lg hover:bg-admin-50 active:bg-admin-100';
+/** Tiêu đề từng nhóm trên trang người dân: chữ cam đất, gạch chân dày */
+export const sectionTitle = 'mb-3 pb-2 border-b-[3px] border-admin-500 font-semibold text-lg leading-snug text-admin-700';
 
 interface DialogProps {
   title: string;

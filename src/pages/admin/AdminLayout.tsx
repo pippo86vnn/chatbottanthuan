@@ -21,7 +21,7 @@ const SECTIONS: { id: string; label: string; icon: React.ElementType; Page: Reac
   { id: 'thong-bao', label: 'Thông báo', icon: Megaphone, Page: NewsAdmin },
 ];
 
-const headerAction = 'inline-flex items-center justify-center gap-2 min-w-11 min-h-11 px-2.5 rounded-lg font-medium text-admin-800 hover:bg-admin-50';
+const headerAction = 'inline-flex items-center justify-center gap-2 min-w-11 min-h-11 px-2.5 rounded-lg font-medium text-admin-700 hover:bg-admin-50';
 
 export const AdminLayout: React.FC<{ path: string[]; onLogout: () => void }> = ({ path, onLogout }) => {
   const section = SECTIONS.find(({ id }) => id === path[0]) ?? SECTIONS[0];
@@ -40,8 +40,8 @@ export const AdminLayout: React.FC<{ path: string[]; onLogout: () => void }> = (
         <a href={adminHref(SECTIONS[0].id)} className="flex items-center gap-3 flex-1 min-w-0 min-h-[44px] rounded-lg">
           <img src={TRUNG_TAM.logo} alt="" className="w-[42px] h-[42px] object-contain shrink-0" />
           <span className="min-w-0">
-            <span className="block text-[15px] leading-[1.25] font-bold">Quản trị trợ lý AI</span>
-            <span className="block text-[13px] leading-[1.4] text-ink-soft">{TRUNG_TAM.phuong}</span>
+            <span className="block text-[15px] leading-[1.25] font-bold text-admin-800">Quản trị trợ lý AI</span>
+            <span className="block text-[13px] leading-[1.4] text-admin-800">{TRUNG_TAM.phuong}</span>
           </span>
         </a>
         <a href={TAB_HASH.chat} aria-label="Xem trang người dân" className={headerAction}>
@@ -63,7 +63,7 @@ export const AdminLayout: React.FC<{ path: string[]; onLogout: () => void }> = (
               key={id}
               href={adminHref(id)}
               aria-current={id === section.id ? 'page' : undefined}
-              className="flex items-center gap-2.5 min-h-11 px-3 rounded-lg shrink-0 whitespace-nowrap font-medium -outline-offset-2 hover:bg-admin-50 aria-[current=page]:bg-admin-50 aria-[current=page]:text-admin-800 aria-[current=page]:font-semibold"
+              className="flex items-center gap-2.5 min-h-11 px-3 rounded-lg shrink-0 whitespace-nowrap font-medium -outline-offset-2 hover:bg-admin-50 aria-[current=page]:bg-admin-700 aria-[current=page]:text-white aria-[current=page]:font-semibold aria-[current=page]:[--focus-ring:#fff]"
             >
               <Icon className="w-5 h-5 shrink-0" aria-hidden="true" /> {label}
             </a>
@@ -71,7 +71,7 @@ export const AdminLayout: React.FC<{ path: string[]; onLogout: () => void }> = (
         </nav>
 
         {/* Đổi key theo mục để sang mục khác thì về đầu trang */}
-        <div key={section.id} className="relative flex-1 min-w-0 min-h-0 overflow-y-auto">
+        <div key={section.id} className="relative flex-1 min-w-0 min-h-0 overflow-y-auto bg-paper">
           <div className="max-w-6xl px-4 py-5 lg:p-8">
             <section.Page view={path[1]} />
           </div>

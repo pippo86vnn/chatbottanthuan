@@ -78,15 +78,13 @@ export const KioskMode: React.FC<{ onReset: () => void }> = ({ onReset }) => {
         onClick={keepGoing}
         className="fixed inset-0 z-50 w-full flex flex-col items-center justify-center gap-10 p-8 text-center bg-admin-800 text-white"
       >
-        <span className="grid place-items-center w-36 h-36 rounded-full bg-white">
-          <img src={TRUNG_TAM.logo} alt="" className="w-28 h-28 object-contain" />
-        </span>
+        <img src={TRUNG_TAM.logo} alt="" className="shrink-0 size-[min(10rem,25vh)] p-2 rounded-full bg-white object-contain" />
         <span>
           <span className="block text-xl text-admin-100">{TRUNG_TAM.ten} {TRUNG_TAM.phuong}</span>
           <span className="block mt-4 text-4xl sm:text-5xl font-bold leading-tight text-balance">Bà con cần làm thủ tục gì?</span>
           <span className="block mt-4 text-xl text-admin-100 text-balance">Hỏi về khai sinh, kết hôn, hộ kinh doanh, nhà đất, trợ cấp…</span>
         </span>
-        <span className="inline-flex items-center gap-3 min-h-16 px-8 rounded-full bg-white text-admin-800 text-2xl font-bold">
+        <span className="inline-flex items-center gap-3 min-h-16 px-8 rounded-full bg-gold text-ink text-2xl font-bold">
           <Hand className="w-8 h-8" aria-hidden="true" /> Chạm để bắt đầu
         </span>
       </button>

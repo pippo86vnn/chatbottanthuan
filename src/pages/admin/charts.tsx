@@ -51,7 +51,7 @@ export const ColumnChart: React.FC<ColumnChartProps> = ({ title, unit, columns, 
         className="relative mt-6 mb-7 ml-8 h-48 rounded-sm"
       >
         {ticks.map((tick) => (
-          <div key={tick} aria-hidden="true" className={`absolute inset-x-0 border-t ${tick ? 'border-line' : 'border-slate-400'}`} style={{ bottom: `${(tick / top) * 100}%` }}>
+          <div key={tick} aria-hidden="true" className={`absolute inset-x-0 border-t ${tick ? 'border-line' : 'border-gray-400'}`} style={{ bottom: `${(tick / top) * 100}%` }}>
             <span className="absolute right-full mr-2 -translate-y-1/2 text-xs text-ink-soft tabular-nums">{tick}</span>
           </div>
         ))}

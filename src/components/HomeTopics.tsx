@@ -1,6 +1,7 @@
 import React from 'react';
 import { Baby, FileCheck, Flower2, Gem, Hammer, HandHeart, LandPlot, Store } from 'lucide-react';
 import { fieldHref, procedureHref } from '../hooks/useHashRoute';
+import { sectionTitle, tile } from './ui';
 
 interface Topic {
   label: string;
@@ -22,26 +23,25 @@ const TOPICS: Topic[] = [
   { label: 'Trợ cấp, bảo hiểm', icon: HandHeart, href: fieldHref('Lao động & Thương binh Xã hội') },
 ];
 
-const tile =
-  'flex flex-col items-start gap-2 h-full w-full min-h-24 p-3.5 text-left font-semibold leading-snug bg-white border border-line rounded-xl hover:border-admin-700';
+const topicTile = `${tile} flex flex-col items-start gap-2 h-full w-full min-h-24 p-3.5 text-left font-semibold leading-snug`;
 
 export const HomeTopics: React.FC<{ onAsk: (question: string) => void }> = ({ onAsk }) => (
   <section>
-    <h2 className="font-semibold text-lg mb-3">Việc thường làm</h2>
+    <h2 className={sectionTitle}>Việc thường làm</h2>
     <ul className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
       {TOPICS.map(({ label, icon: Icon, href, question }) => {
         const content = (
           <>
-            <Icon className="w-6 h-6 text-admin-700" aria-hidden="true" />
+            <Icon className="w-7 h-7 text-jade" aria-hidden="true" />
             {label}
           </>
         );
         return (
           <li key={label}>
             {href ? (
-              <a href={href} className={tile}>{content}</a>
+              <a href={href} className={topicTile}>{content}</a>
             ) : (
-              <button type="button" onClick={() => onAsk(question!)} className={tile}>{content}</button>
+              <button type="button" onClick={() => onAsk(question!)} className={topicTile}>{content}</button>
             )}
           </li>
         );

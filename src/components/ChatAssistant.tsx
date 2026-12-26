@@ -220,7 +220,7 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ isVisible, ref }) 
         </div>
       )}
 
-      <div className="flex items-center gap-1 bg-white border-2 border-admin-700 rounded-xl p-1 focus-within:ring-4 focus-within:ring-admin-100">
+      <div className={`flex items-center gap-1 bg-white text-ink border-2 ${isHome ? 'border-white' : 'border-admin-500'} rounded-xl p-1 focus-within:border-admin-700 focus-within:ring-4 focus-within:ring-admin-100`}>
         {/* Kiosk không có ảnh của bà con, và không được mở hộp chọn tệp của máy */}
         {!isKiosk && (
           <button type="button" onClick={() => fileInputRef.current?.click()} aria-label="Chụp hoặc chọn ảnh giấy tờ" title="Chụp hoặc chọn ảnh giấy tờ" className={iconButton}>
@@ -238,7 +238,7 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ isVisible, ref }) 
           autoComplete="off"
           aria-label="Câu hỏi về thủ tục hành chính"
           placeholder={isRecording ? 'Đang nghe…' : isHome ? 'VD: làm khai sinh' : 'Hỏi tiếp'}
-          className="flex-1 min-w-0 min-h-11 px-1.5 text-base bg-transparent outline-none placeholder:text-slate-500"
+          className="flex-1 min-w-0 min-h-11 px-1.5 text-base bg-transparent outline-none placeholder:text-gray-500"
         />
         {!isHome && canDictate && (
           <button
@@ -256,52 +256,60 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ isVisible, ref }) 
           aria-label="Gửi câu hỏi"
           title="Gửi câu hỏi"
           aria-disabled={isLoading || isRecording}
-          className="grid place-items-center min-w-11 min-h-11 rounded-lg shrink-0 bg-admin-700 text-white hover:bg-admin-800 aria-disabled:bg-slate-400"
+          className="grid place-items-center min-w-11 min-h-11 rounded-lg shrink-0 bg-admin-700 text-white hover:bg-admin-800 aria-disabled:bg-gray-400"
         >
           <ArrowUp className="w-6 h-6" aria-hidden="true" />
         </button>
       </div>
 
-      {notice && <p role="alert" className="mt-2 text-sm font-medium text-alert">{notice}</p>}
+      {notice && <p role="alert" className="mt-2 px-3 py-2 rounded-lg bg-white text-sm font-medium text-alert">{notice}</p>}
     </form>
   );
 
-  const voiceButton = 'flex items-center justify-center gap-2 min-h-13 px-3 py-2 rounded-xl font-semibold leading-tight';
+  const voiceButton = 'flex items-center justify-center gap-2 min-h-13 px-3 py-2 rounded-lg font-semibold leading-tight';
+  const goldButton = `${voiceButton} bg-gold text-ink hover:bg-gold/80`;
 
   const home = (
     <div className="relative flex-1 min-h-0 overflow-y-auto">
-      <div className={`max-w-5xl mx-auto px-4 py-6 lg:py-10 grid grid-cols-[minmax(0,1fr)] gap-8 ${isKiosk ? '' : 'lg:grid-cols-[minmax(0,1fr)_19rem] lg:grid-rows-[auto_1fr] lg:gap-x-12'}`}>
-        <section>
-          <h1 className="text-[1.6rem] sm:text-3xl font-bold leading-tight tracking-tight text-balance">Bà con cần làm thủ tục gì?</h1>
-          <p className="text-ink-soft mt-1.5 mb-4">Trợ lý AI chỉ rõ giấy tờ, thời gian, lệ phí và nơi nộp.</p>
+      <section className="bg-admin-500">
+        <div className="max-w-5xl mx-auto px-4 pt-6 pb-5 lg:pt-9 lg:pb-8">
+          {/* Chữ trắng trên cam đất chỉ đủ rõ khi to và đậm (từ 1.17rem), đừng thu nhỏ hai dòng này */}
+          <h1 className="text-[1.6rem] sm:text-3xl font-bold leading-tight tracking-tight text-balance text-white">Bà con cần làm thủ tục gì?</h1>
+          <p className="mt-1.5 mb-4 text-[1.2rem] font-bold leading-snug text-white">Trợ lý AI chỉ rõ giấy tờ, thời gian, lệ phí và nơi nộp.</p>
           {composer}
           <div className="grid gap-2 mt-2.5 grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))]">
             {canDictate && (
               <button
                 type="button"
                 onClick={isRecording ? stopRecording : startRecording}
-                className={`${voiceButton} ${isRecording ? 'bg-alert text-white hover:bg-red-900' : 'bg-admin-50 text-admin-800 hover:bg-admin-100'}`}
+                className={isRecording ? `${voiceButton} bg-alert text-white hover:bg-red-900` : goldButton}
               >
                 <DictationIcon className="w-6 h-6 shrink-0" aria-hidden="true" />
                 {isRecording ? 'Nói xong' : 'Đọc câu hỏi'}
               </button>
             )}
-            <button type="button" onClick={() => setIsCalling(true)} className={`${voiceButton} bg-admin-50 text-admin-800 hover:bg-admin-100`}>
+            <button type="button" onClick={() => setIsCalling(true)} className={goldButton}>
               <Headset className="w-6 h-6 shrink-0" aria-hidden="true" />
               Gọi trợ lý AI
             </button>
           </div>
-          <p className="mt-3 text-sm text-ink-soft">
+        </div>
+      </section>
+
+      <div className={`max-w-5xl mx-auto px-4 pt-3.5 pb-6 lg:pt-6 lg:pb-10 grid grid-cols-[minmax(0,1fr)] gap-8 ${isKiosk ? '' : 'lg:grid-cols-[minmax(0,1fr)_19rem] lg:grid-rows-[auto_1fr] lg:gap-x-12'}`}>
+        <div>
+          <p className="mb-6 text-sm text-ink-soft">
             Không nhập số CCCD, số tài khoản. {!isKiosk && 'Khi gửi ảnh giấy tờ, hãy che thông tin không cần thiết. '}Nội dung được lưu để cải thiện hỗ trợ.
           </p>
-        </section>
+          <HomeTopics onAsk={ask} />
+        </div>
 
-        <HomeTopics onAsk={ask} />
-
-        <aside className={isKiosk ? '' : 'space-y-8 lg:col-start-2 lg:row-start-1 lg:row-span-2'}>
-          {!isKiosk && <ContactCard title="Đến trực tiếp" />}
-          <NewsList />
-        </aside>
+        {!isKiosk && (
+          <aside className="lg:col-start-2 lg:row-start-1 lg:row-span-2">
+            <ContactCard title="Đến trực tiếp" />
+          </aside>
+        )}
+        <NewsList />
       </div>
     </div>
   );
@@ -353,7 +361,7 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ isVisible, ref }) 
 
   const conversation = (
     <>
-      <div className="shrink-0 bg-white border-b border-line">
+      <div className="shrink-0 bg-paper border-b border-line">
         <div className="max-w-3xl mx-auto px-2 sm:px-4 flex justify-between text-admin-800 font-medium">
           <button type="button" onClick={startOver} className="flex items-center gap-2 min-h-11 px-2 rounded-lg hover:bg-admin-50">
             <SquarePen className="w-5 h-5" aria-hidden="true" /> Hỏi việc khác

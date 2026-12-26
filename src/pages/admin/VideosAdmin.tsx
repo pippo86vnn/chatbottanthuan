@@ -14,7 +14,7 @@ const nameOf = (row: VideoRow) => displayName(row.tieu_de_video || row.ten_bieu_
 const Thumbnail: React.FC<{ url: string }> = ({ url }) => {
   const youtubeId = getYouTubeId(url);
   if (!youtubeId) return null;
-  return <img src={`https://img.youtube.com/vi/${youtubeId}/mqdefault.jpg`} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-32 aspect-video rounded-md object-cover bg-slate-200 shrink-0" />;
+  return <img src={`https://img.youtube.com/vi/${youtubeId}/mqdefault.jpg`} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-32 aspect-video rounded-md object-cover bg-gray-200 shrink-0" />;
 };
 
 export const VideosAdmin: React.FC = () => (

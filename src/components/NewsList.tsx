@@ -1,6 +1,7 @@
 import React from 'react';
 import { cached, useCached } from '../lib/procedureData';
 import { supabase } from '../lib/supabase';
+import { sectionTitle } from './ui';
 
 export interface NewsItem {
   id: number;
@@ -42,16 +43,16 @@ export const NewsList: React.FC = () => {
 
   return (
     <section>
-      <h2 className="font-semibold text-lg mb-2">Thông báo của Trung tâm</h2>
-      <ul className="divide-y divide-line border-y border-line">
+      <h2 className={sectionTitle}>Thông báo của Trung tâm</h2>
+      <ul className="divide-y divide-line border-b border-line">
         {news.map((item) => {
           const title = item.tieu_de || item.noi_dung;
           const date = formatDate(item.ngay_dang);
           const link = item.link_ngoai?.trim();
           return (
-            <li key={item.id} className="py-2">
+            <li key={item.id} className="py-1.5">
               {link && /^https?:\/\//i.test(link) ? (
-                <a href={link} target="_blank" rel="noopener noreferrer" className="block py-2 font-medium text-admin-800 underline underline-offset-4">
+                <a href={link} target="_blank" rel="noopener noreferrer" className="block py-2.5 font-medium text-admin-700 underline underline-offset-4">
                   {title}
                 </a>
               ) : (

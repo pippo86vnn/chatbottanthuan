@@ -39,7 +39,7 @@ const LoginForm: React.FC<{ problem: string | null; onSubmit: () => void }> = ({
   };
 
   return (
-    <div className="relative flex-1 min-h-0 overflow-y-auto">
+    <div className="relative flex-1 min-h-0 overflow-y-auto bg-paper">
       <div className="min-h-full flex flex-col items-center justify-center px-4 py-8">
         <div className={`${card} w-full max-w-md p-6 sm:p-8`}>
           <img src={TRUNG_TAM.logo} alt="" className="w-14 h-14 object-contain" />

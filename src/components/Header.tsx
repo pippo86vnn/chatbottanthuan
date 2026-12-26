@@ -19,20 +19,20 @@ export const Header: React.FC<HeaderProps> = ({ activeTab }) => {
         <a href={TAB_HASH.chat} className="flex items-center gap-3 flex-1 min-w-0 min-h-[44px] rounded-lg">
           <img src={TRUNG_TAM.logo} alt="" className="w-[42px] h-[42px] object-contain shrink-0" />
           <span className="min-w-0">
-            <span className="block text-[15px] leading-[1.25] font-bold text-ink">{TRUNG_TAM.ten}</span>
-            <span className="block text-[13px] leading-[1.4] text-ink-soft">{TRUNG_TAM.phuong}</span>
+            <span className="block text-[15px] leading-[1.25] font-bold text-admin-800">{TRUNG_TAM.ten}</span>
+            <span className="block text-[13px] leading-[1.4] text-admin-800">{TRUNG_TAM.phuong}</span>
           </span>
         </a>
 
         <TopNav activeTab={activeTab} />
 
-        <div role="group" aria-label="Cỡ chữ" className="flex shrink-0 rounded-lg border border-line overflow-hidden text-ink">
+        <div role="group" aria-label="Cỡ chữ" className="flex shrink-0 rounded-lg border border-admin-500 overflow-hidden text-admin-700">
           <button
             type="button"
             onClick={decrease}
             aria-label="Chữ nhỏ hơn"
             aria-disabled={!canDecrease}
-            className="w-[44px] h-[44px] text-[15px] font-semibold hover:bg-admin-50 aria-disabled:text-slate-400 -outline-offset-2"
+            className="w-[44px] h-[44px] text-[15px] font-semibold hover:bg-admin-50 aria-disabled:text-gray-400 -outline-offset-2"
           >
             A
           </button>
@@ -41,7 +41,7 @@ export const Header: React.FC<HeaderProps> = ({ activeTab }) => {
             onClick={increase}
             aria-label="Chữ to hơn"
             aria-disabled={!canIncrease}
-            className="w-[44px] h-[44px] text-[18px] font-semibold border-l border-line hover:bg-admin-50 aria-disabled:text-slate-400 -outline-offset-2"
+            className="w-[44px] h-[44px] text-[18px] font-semibold border-l border-admin-500 hover:bg-admin-50 aria-disabled:text-gray-400 -outline-offset-2"
           >
             A+
           </button>

@@ -7,7 +7,7 @@ export const TRUNG_TAM = {
   hotline: '(028) 38.72.80.32',
   hotlineTel: 'tel:+842838728032',
   zalo: 'https://zalo.me/175974918738385425',
-  logo: 'https://i.postimg.cc/21pt1tmH/LOGO-TRUNG-TAM.png',
+  logo: '/logo-tan-thuan.png', // tệp nằm trong public/, index.html cũng dùng làm biểu tượng thẻ trình duyệt
 };
 
 export const CONG_DICH_VU_CONG = 'https://dichvucong.gov.vn';

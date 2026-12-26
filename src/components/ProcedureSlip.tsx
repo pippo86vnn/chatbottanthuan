@@ -52,7 +52,7 @@ const Documents: React.FC<{ slip: Slip }> = ({ slip }) => {
         </p>
       </div>
       {slip.documents.map((doc, index) => (
-        <label key={index} className="flex items-start gap-3 min-h-11 py-2.5 cursor-pointer border-t border-slate-100 first-of-type:border-t-0 has-checked:text-done">
+        <label key={index} className="flex items-start gap-3 min-h-11 py-2.5 cursor-pointer border-t border-gray-100 first-of-type:border-t-0 has-checked:text-done">
           <input
             type="checkbox"
             checked={checked.includes(doc)}
@@ -81,8 +81,8 @@ export const ProcedureSlip: React.FC<ProcedureSlipProps> = ({ slip, heading: Hea
 
   return (
     <article className={`${card} overflow-hidden`}>
-      <header className="px-4 sm:px-5 py-4 border-b border-dashed border-slate-300">
-        <p className="text-sm font-semibold text-alert">Phiếu hướng dẫn</p>
+      <header className="px-4 sm:px-5 py-4 bg-admin-50 border-t-4 border-admin-500">
+        <p className="text-sm font-semibold text-admin-800">Phiếu hướng dẫn</p>
         <Heading className="font-bold leading-snug text-xl wrap-anywhere">{slip.name}</Heading>
       </header>
 

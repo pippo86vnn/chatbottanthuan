@@ -6,7 +6,7 @@
 import React, { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { resetSession } from './config';
 import { ChatAssistant, ChatHandle } from './components/ChatAssistant';
-import { ContactPage } from './components/ContactInfo';
+import { ContactPage, Footer } from './components/ContactInfo';
 import { Header } from './components/Header';
 import { BottomNav } from './components/Navigation';
 import { TAB_HASH, useHashRoute } from './hooks/useHashRoute';
@@ -55,7 +55,7 @@ const Shell: React.FC = () => {
   };
 
   return (
-    <div className="h-dvh flex flex-col bg-paper text-ink overflow-hidden">
+    <div className="h-dvh flex flex-col bg-white text-ink overflow-hidden">
       {!isAdmin && <Header activeTab={tab} />}
 
       <main className="flex-1 min-h-0 flex flex-col">
@@ -83,6 +83,7 @@ const Shell: React.FC = () => {
       </main>
 
       {!isAdmin && <BottomNav activeTab={tab} />}
+      {!isAdmin && <Footer />}
     </div>
   );
 };

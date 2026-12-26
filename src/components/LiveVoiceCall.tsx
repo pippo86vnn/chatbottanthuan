@@ -69,7 +69,7 @@ export const LiveVoiceCall: React.FC<{ onClose: (slips: Slip[]) => void }> = ({ 
       aria-label="Gọi trợ lý AI"
       data-busy={hasEnded ? undefined : true}
       onClose={() => onClose(slips)} // phím Esc, nút Quay lại của Android
-      className="w-full h-dvh max-w-none max-h-none m-0 bg-admin-800 text-white backdrop:bg-admin-800"
+      className="w-full h-dvh max-w-none max-h-none m-0 bg-admin-800 text-white backdrop:bg-admin-800 [--focus-ring:var(--color-gold)]"
     >
       <div className="min-h-full max-w-xl mx-auto px-5 py-6 flex flex-col items-center justify-between gap-6 text-center">
         <p className="text-admin-100">

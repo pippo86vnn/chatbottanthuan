@@ -7,37 +7,47 @@
 @theme {
   --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
 
-  /* Xanh thương hiệu: 700 là màu nút chính, 50 là nền nhấn nhẹ */
-  --color-admin-50: #e8f0fa;
-  --color-admin-100: #d3e2f5;
-  --color-admin-200: #adc8ea;
-  --color-admin-300: #7da7db;
-  --color-admin-400: #4a82c6;
-  --color-admin-500: #2b6cb8;
-  --color-admin-600: #155cab;
-  --color-admin-700: #0b4f9e;
-  --color-admin-800: #083c79;
-  --color-admin-900: #0a2f5c;
-  --color-admin-950: #0b2241;
+  /*
+   * Bảng màu lấy theo Cổng Dịch vụ công quốc gia (dichvucong.gov.vn).
+   * 500 là cam đất gốc của Cổng: chữ trắng trên nền này chỉ đạt 3,2:1 nên chỉ dùng cho mảng lớn, viền và chữ rất to.
+   * 700 là nút chính và liên kết, đậm hơn một chút cho đủ 4,5:1. 800 là đỏ nâu của Cổng (tên Trung tâm, chân trang).
+   * 50 đến 400 là màu 500 pha trắng (10, 20, 40, 60, 80%).
+   */
+  --color-admin-50: #faf2ee;
+  --color-admin-100: #f5e4de;
+  --color-admin-200: #ebcabc;
+  --color-admin-300: #e2af9b;
+  --color-admin-400: #d89579;
+  --color-admin-500: #ce7a58;
+  --color-admin-600: #bc5d37;
+  --color-admin-700: #af5633;
+  --color-admin-800: #903938;
+  --color-admin-900: #722d2c;
+  --color-admin-950: #451b1a;
+
+  /* Màu nhấn: vàng cho nút nổi bật (luôn đi với chữ ink), xanh ngọc cho biểu tượng nhóm việc */
+  --color-gold: #ffc251;
+  --color-jade: #5b958c;
 
   /* Màu nền, chữ, đường kẻ của giao diện người dân */
-  --color-ink: #13233a;
-  --color-ink-soft: #4a5a70;
-  --color-line: #d9e0e9;
-  --color-paper: #f4f6f9;
-  --color-alert: #b3261e;
-  --color-done: #1c7448;
+  --color-ink: #1e2f41;
+  --color-ink-soft: #4a5565;
+  --color-line: #d9d9d9;
+  --color-paper: #f3f4f6;
+  --color-alert: #c10007;
+  --color-done: #016630;
 }
 
 @layer base {
+  /* Khung nền sẫm (màn hình gọi) đổi --focus-ring thành màu sáng */
   :focus-visible {
-    outline: 3px solid #f2a900;
+    outline: 3px solid var(--focus-ring, var(--color-ink));
     outline-offset: 2px;
   }
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: #b8c5d6 transparent;
+    scrollbar-color: #bdbdbd transparent;
   }
 }
 
@@ -53,7 +63,7 @@
   width: 0.65rem;
   height: 100%;
   border-radius: 0.35rem;
-  background: #fff;
+  background: var(--color-gold);
   transform: scaleY(calc(0.14 + var(--level, 0) * var(--reach, 0.5)));
   transition: transform 100ms linear;
 }

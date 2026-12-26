@@ -3,10 +3,10 @@ import { CircleAlert, CircleCheck, Loader2, Search } from 'lucide-react';
 import { buttonSecondary } from '../../components/ui';
 
 export const inputClass =
-  'block w-full min-h-11 px-3 py-2 rounded-lg border border-slate-300 bg-white text-base placeholder:text-slate-500 focus:outline-none focus:border-admin-700 focus:ring-3 focus:ring-admin-100';
+  'block w-full min-h-11 px-3 py-2 rounded-lg border border-gray-300 bg-white text-base placeholder:text-gray-500 focus:outline-none focus:border-admin-700 focus:ring-3 focus:ring-admin-100';
 
 /** Nhãn nhỏ đánh dấu mục cần cán bộ xử lý */
-export const warningTag = 'inline-flex items-center rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-sm text-amber-950';
+export const warningTag = 'inline-flex items-center rounded-md border border-gold bg-gold/15 px-2 py-0.5 text-sm text-ink';
 export const neutralTag = 'inline-flex items-center rounded-md border border-line bg-paper px-2 py-0.5 text-sm text-ink-soft';
 
 export const PageHeader: React.FC<{ title: string; description: string; children?: React.ReactNode }> = ({ title, description, children }) => (
