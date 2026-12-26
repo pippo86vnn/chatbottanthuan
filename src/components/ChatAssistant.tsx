@@ -2,10 +2,45 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Markdown from 'react-markdown';
 import { Send, Camera, User, Image as ImageIcon, X, FileText, ThumbsUp, ThumbsDown, Mic, Headset } from 'lucide-react';
 import { ChatMessage } from '../types';
-import { getSessionId, logChatMessage, submitRating } from '../config';
-import { supabase } from '../lib/supabase';
+import { getSessionId, submitRating } from '../config';
 import { useVoiceChat } from '../hooks/useVoiceChat';
 import { LiveVoiceModal } from './LiveVoiceModal';
+
+// Ảnh chụp từ điện thoại thường 3–8MB, vượt giới hạn gửi lên server.
+// Thu nhỏ còn cạnh dài 1600px, JPEG 80% (thường vài trăm KB, vẫn đủ rõ để đọc chữ trên giấy tờ).
+const MAX_IMAGE_DIMENSION = 1600;
+const IMAGE_JPEG_QUALITY = 0.8;
+const MAX_UNCOMPRESSED_IMAGE_BYTES = 2.5 * 1024 * 1024;
+
+function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve((reader.result as string).split(',')[1]);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+async function compressImage(file: File): Promise<{ data: string; mimeType: string }> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas không khả dụng');
+    ctx.fillStyle = '#ffffff'; // nền trắng cho ảnh PNG trong suốt
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return { data: canvas.toDataURL('image/jpeg', IMAGE_JPEG_QUALITY).split(',')[1], mimeType: 'image/jpeg' };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 const TypewriterText: React.FC<{
   content: string;
   isActive: boolean;
@@ -75,6 +110,7 @@ export const ChatAssistant: React.FC = () => {
   const [attachedImage, setAttachedImage] = useState<{ data: string; mimeType: string; name: string } | null>(null);
   const [activeTypingId, setActiveTypingId] = useState<string | null>('1');
   const [isLiveVoiceModalOpen, setIsLiveVoiceModalOpen] = useState(false);
+  const [imageNotice, setImageNotice] = useState<string | null>(null);
 
   const [ratings, setRatings] = useState<Record<string, 'Like' | 'Dislike'>>({});
 
@@ -134,20 +170,29 @@ export const ChatAssistant: React.FC = () => {
     scrollToBottom();
   }, [messages, isLoading, scrollToBottom]);
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = ''; // cho phép chọn lại cùng một ảnh
     if (!file) return;
+    setImageNotice(null);
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64String = (reader.result as string).split(',')[1];
-      setAttachedImage({
-        data: base64String,
-        mimeType: file.type || 'image/jpeg',
-        name: file.name
-      });
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImage(file);
+      setAttachedImage({ ...compressed, name: file.name });
+    } catch (err) {
+      // Trình duyệt không đọc được định dạng (vd HEIC trên một số máy Android): gửi ảnh gốc nếu đủ nhỏ
+      console.warn('Không nén được ảnh, thử gửi ảnh gốc:', err);
+      if (file.size <= MAX_UNCOMPRESSED_IMAGE_BYTES) {
+        try {
+          const data = await readFileAsBase64(file);
+          setAttachedImage({ data, mimeType: file.type || 'image/jpeg', name: file.name });
+          return;
+        } catch (readErr) {
+          console.warn('Không đọc được ảnh:', readErr);
+        }
+      }
+      setImageNotice('Không đọc được ảnh này. Vui lòng chụp lại hoặc chọn ảnh định dạng JPG/PNG.');
+    }
   };
 
   const handleSend = async (textToSend?: string) => {
@@ -170,85 +215,6 @@ export const ChatAssistant: React.FC = () => {
     setAttachedImage(null);
     setIsLoading(true);
 
-    // --- Lấy context thủ tục liên quan (1-2 thủ tục) ---
-    let context = 'Không tìm thấy thủ tục phù hợp.';
-    try {
-      // Vì số lượng thủ tục cấp phường thường < 100, lấy tất cả và lọc bằng JS sẽ chính xác hơn dùng ilike
-      const { data, error } = await supabase
-        .from('thu_tuc')
-        .select('*');
-
-      if (data && data.length > 0) {
-        // Tách câu hỏi thành các từ khóa dài > 2 ký tự
-        const keywords = query.toLowerCase().split(' ').filter((w) => w.trim().length > 2);
-
-        // Chấm điểm từng thủ tục dựa trên số lượng từ khóa trùng khớp
-        const scoredData = data.map((item: any) => {
-          let score = 0;
-          const title = (item.ten_thu_tuc || '').toLowerCase();
-          const desc = (item.mo_ta_ngan || '').toLowerCase();
-          const keywords_db = (item.tu_khoa_tim_kiem || '').toLowerCase();
-
-          keywords.forEach((kw) => {
-            if (title.includes(kw)) score += 3;
-            if (keywords_db.includes(kw)) score += 2;
-            if (desc.includes(kw)) score += 1;
-          });
-
-          return { item, score };
-        });
-
-        // Lọc các thủ tục có điểm > 0, sắp xếp giảm dần và lấy 5 kết quả tốt nhất
-        const bestMatches = scoredData
-          .filter((x) => x.score > 0)
-          .sort((a, b) => b.score - a.score)
-          .slice(0, 12)
-          .map((x) => x.item);
-
-        if (bestMatches.length > 0) {
-          // Lấy thêm thông tin biểu mẫu và video liên quan
-          const maThuTucList = bestMatches.map((m: any) => m.ma_thu_tuc).filter(Boolean);
-          let bieuMauData: any[] = [];
-
-          if (maThuTucList.length > 0) {
-            const { data: bmData } = await supabase
-              .from('bieu_mau')
-              .select('*')
-              .in('ma_thu_tuc', maThuTucList);
-
-            if (bmData) bieuMauData = bmData;
-          }
-
-          context = bestMatches.map((item: any) => {
-            const maThuTuc = item.ma_thu_tuc || '';
-            const ten = item.ten_thu_tuc || '';
-            const moTa = item.mo_ta_ngan || '';
-            const cachThuc = item.cach_thuc_nop || 'Chưa có thông tin';
-            const thoiGian = item.thoi_gian_xu_ly || '';
-            const lePhi = item.le_phi || '';
-            const canCu = item.can_cu_phap_ly || 'Chưa có thông tin';
-
-            // Tìm biểu mẫu liên quan
-            const relatedForms = bieuMauData.filter(bm => bm.ma_thu_tuc === maThuTuc && bm.ten_bieu_mau);
-            const relatedVideos = bieuMauData.filter(bm => bm.ma_thu_tuc === maThuTuc && bm.tieu_de_video);
-
-            let contextStr = `Thủ tục: ${ten}\nMô tả: ${moTa}\nHồ sơ và cách thức nộp: ${cachThuc}\nThời gian xử lý: ${thoiGian}\nLệ phí: ${lePhi}\nCăn cứ pháp lý: ${canCu}`;
-
-            if (relatedForms.length > 0) {
-              contextStr += `\nBiểu mẫu đính kèm:\n` + relatedForms.map(bm => `- ${bm.ten_bieu_mau}: ${bm.link_tai || 'Chưa có link'}`).join('\n');
-            }
-            if (relatedVideos.length > 0) {
-              contextStr += `\nVideo hướng dẫn:\n` + relatedVideos.map(bm => `- ${bm.tieu_de_video}: ${bm.link_video || 'Chưa có link'}`).join('\n');
-            }
-
-            return contextStr;
-          }).join('\n---\n');
-        }
-      }
-    } catch (err) {
-      console.warn('Không thể lấy dữ liệu tìm kiếm thủ tục, dùng context rỗng:', err);
-    }
-
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
@@ -258,7 +224,7 @@ export const ChatAssistant: React.FC = () => {
             role: m.role,
             content: m.content
           })),
-          context: context,
+          session_id: getSessionId(),
           image: currentImage ? { data: currentImage.data, mimeType: currentImage.mimeType } : undefined
         })
       });
@@ -278,7 +244,13 @@ export const ChatAssistant: React.FC = () => {
       }
 
       if (!response.ok) {
-        throw new Error(data.error || 'Có lỗi xảy ra khi kết nối trợ lý AI.');
+        // Server đã trả thông báo tiếng Việt đầy đủ (quá tải, ảnh quá lớn...): hiển thị nguyên văn
+        if (data.error) {
+          const serverError = new Error(data.error);
+          (serverError as any).fromServer = true;
+          throw serverError;
+        }
+        throw new Error('Có lỗi xảy ra khi kết nối trợ lý AI.');
       }
 
       const assistantMessageId = (Date.now() + 1).toString();
@@ -287,7 +259,8 @@ export const ChatAssistant: React.FC = () => {
         role: 'assistant',
         content: data.reply,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        userQuestion: query
+        userQuestion: query,
+        logId: data.logId ?? undefined
       };
 
       setMessages((prev) => [...prev, assistantMessage]);
@@ -298,18 +271,15 @@ export const ChatAssistant: React.FC = () => {
         playAudio(data.audioBase64);
       }
 
-      // Ghi nhật ký hội thoại
-      try {
-        await logChatMessage({ cauHoi: query, aiTraLoi: data.reply });
-      } catch (e) {
-        console.error('Error saving chat log:', e);
-      }
+      // Nhật ký hội thoại đã được server ghi trong /api/chat (data.logId)
     } catch (err: any) {
       const errorMessageId = (Date.now() + 1).toString();
       const errorMessage: ChatMessage = {
         id: errorMessageId,
         role: 'assistant',
-        content: `Xin lỗi, hệ thống AI đang gặp sự cố kết nối: ${err.message}. Vui lòng liên hệ trực tiếp Bộ phận Một cửa Phường Tân Thuận ((028) 38.72.80.32) để được hỗ trợ ngay.`,
+        content: err?.fromServer
+          ? err.message
+          : `Xin lỗi, hệ thống AI đang gặp sự cố kết nối: ${err.message}. Vui lòng liên hệ trực tiếp Bộ phận Một cửa Phường Tân Thuận ((028) 38.72.80.32) để được hỗ trợ ngay.`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages((prev) => [...prev, errorMessage]);
@@ -319,9 +289,10 @@ export const ChatAssistant: React.FC = () => {
     }
   };
 
-  const handleRate = async (messageId: string, userQuestion: string, rating: 'Like' | 'Dislike') => {
+  const handleRate = async (messageId: string, logId: string | number | undefined, rating: 'Like' | 'Dislike') => {
+    if (logId === undefined) return;
     setRatings((prev) => ({ ...prev, [messageId]: rating }));
-    await submitRating({ cauHoi: userQuestion, danhGia: rating });
+    await submitRating({ logId, danhGia: rating });
   };
 
   return (
@@ -534,6 +505,12 @@ export const ChatAssistant: React.FC = () => {
               <Send className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </button>
           </div>
+          {imageNotice && (
+            <p className="mt-2 px-1 text-xs text-red-600" role="alert">{imageNotice}</p>
+          )}
+          <p className="mt-2 px-1 text-[11px] sm:text-xs text-slate-500 leading-snug">
+            Vui lòng không nhập số CCCD, số tài khoản. Nếu gửi ảnh giấy tờ, hãy che các thông tin cá nhân không cần thiết. Nội dung hỏi đáp được lưu lại để cải thiện chất lượng hỗ trợ.
+          </p>
           <div className="hidden sm:flex items-center justify-between mt-2 px-1 text-[11px] text-slate-500">
             <span>Mẹo: Bạn có thể đính kèm ảnh tờ khai hoặc hồ sơ để trợ lý hỗ trợ kiểm tra.</span>
             <span className="text-admin-900 font-medium text-right leading-tight">Trợ lý AI hành chính công<br />Tân Thuận</span>

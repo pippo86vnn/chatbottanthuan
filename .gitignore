@@ -7,3 +7,4 @@ coverage/
 .env*
 !.env.example
 check-supabase.ts
+RA_SOAT.md

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { LogIn, Key, AlertCircle } from 'lucide-react';
 import { AdminLayout } from './admin/AdminLayout';
 import { supabase } from '../lib/supabase';
+import type { Session } from '@supabase/supabase-js';
 
 export const AdminPanel: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -10,17 +11,41 @@ export const AdminPanel: React.FC = () => {
   const [loginError, setLoginError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
+  // Đăng nhập được chưa đủ: tài khoản phải có trong bảng quan_tri_vien (hàm la_quan_tri_vien trên Supabase).
+  // Đây chỉ là kiểm tra giao diện; quyền ghi dữ liệu thật sự do RLS trên Supabase quyết định
+  // (xem supabase/migrations/20261206_phan_quyen_quan_tri.sql).
+  const verifyAdmin = async (session: Session | null) => {
+    if (!session) {
+      setIsAuthenticated(false);
+      return;
+    }
+    const { data, error } = await supabase.rpc('la_quan_tri_vien');
+    if (error || data !== true) {
+      if (error) console.error('Lỗi kiểm tra quyền quản trị:', error);
+      await supabase.auth.signOut();
+      setIsAuthenticated(false);
+      setLoginError(
+        error
+          ? 'Không kiểm tra được quyền quản trị. Kỹ thuật viên cần chạy file phân quyền trên Supabase (supabase/migrations).'
+          : 'Tài khoản này không có quyền quản trị.'
+      );
+      return;
+    }
+    setIsAuthenticated(true);
+  };
+
   useEffect(() => {
     // Kiểm tra session hiện tại
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setIsAuthenticated(!!session);
+      verifyAdmin(session);
     });
 
-    // Lắng nghe sự kiện đăng nhập/đăng xuất
+    // Lắng nghe sự kiện đăng nhập/đăng xuất.
+    // Không gọi Supabase trực tiếp trong callback này (supabase-js có thể bị treo), nên đẩy sang setTimeout.
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      setIsAuthenticated(!!session);
+      setTimeout(() => verifyAdmin(session), 0);
     });
 
     return () => subscription.unsubscribe();
@@ -45,8 +70,8 @@ export const AdminPanel: React.FC = () => {
       });
 
       if (data.session) {
-        setIsAuthenticated(true);
         // Supabase tự động quản lý token trong localStorage, không cần tự lưu flag
+        await verifyAdmin(data.session);
       } else {
         setLoginError('Sai tài khoản/mật khẩu');
       }

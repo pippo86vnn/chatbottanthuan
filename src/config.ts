@@ -29,39 +29,13 @@ export function getSessionId(): string {
 }
 
 // =========================================================================
-// GHI NHẬT KÝ CHAT
-// =========================================================================
-export async function logChatMessage(params: {
-  cauHoi: string;
-  aiTraLoi: string;
-  nguonDuLieu?: string;
-}): Promise<void> {
-  try {
-    const res = await fetch("/api/log-chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        session_id: getSessionId(),
-        cauHoi: params.cauHoi,
-        aiTraLoi: params.aiTraLoi,
-        nguonDuLieu: params.nguonDuLieu || "",
-      }),
-    });
-    if (!res.ok) {
-      console.error("Lỗi khi ghi nhật ký chat (API response):", await res.text());
-    }
-  } catch (error) {
-    console.error("Lỗi khi gọi API log-chat:", error);
-  }
-}
-
-// =========================================================================
 // ĐÁNH GIÁ LIKE/DISLIKE
+// Nhật ký chat được server ghi trong /api/chat và trả về logId kèm câu trả lời.
 // =========================================================================
 export type Danhgia = "Like" | "Dislike";
 
 export async function submitRating(params: {
-  cauHoi: string;
+  logId: string | number;
   danhGia: Danhgia;
 }): Promise<boolean> {
   try {
@@ -70,7 +44,7 @@ export async function submitRating(params: {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         session_id: getSessionId(),
-        cauHoi: params.cauHoi,
+        logId: params.logId,
         danhGia: params.danhGia,
       }),
     });

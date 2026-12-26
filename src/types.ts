@@ -10,6 +10,7 @@ export interface ChatMessage {
     mimeType: string;
   };
   userQuestion?: string;
+  logId?: string | number; // id dòng nhật ký server đã ghi, dùng để đánh giá Like/Dislike
 }
 
 export interface Thu_tuc {

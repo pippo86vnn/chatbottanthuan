@@ -106,8 +106,15 @@ export function useLiveVoice() {
       processor.connect(gainNode);
       gainNode.connect(audioContext.destination);
 
+      updateStatus("Đang xác thực kết nối...", "text-amber-500");
+      const sessionRes = await fetch('/api/voice/session', { method: 'POST' });
+      const sessionData = await sessionRes.json().catch(() => ({}));
+      if (!sessionRes.ok || !sessionData.token) {
+        throw new Error(sessionData.error || 'Không thể khởi tạo phiên gọi thoại bảo mật.');
+      }
+
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${protocol}//${window.location.host}/ws/live-voice`;
+      const wsUrl = `${protocol}//${window.location.host}/ws/live-voice?token=${encodeURIComponent(sessionData.token)}`;
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 
