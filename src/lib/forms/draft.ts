@@ -2,19 +2,17 @@ import { useSyncExternalStore } from 'react';
 import { isKiosk } from '../kiosk';
 import { Answers } from './types';
 
-// Câu trả lời đang điền dở chỉ nằm trên máy của bà con, không gửi đi đâu.
+// Tờ khai đang điền dở chỉ lưu trên máy của bà con. Lúc trò chuyện, trợ lý chỉ biết những điều bà con nói ra (interview.ts).
 // Dùng sessionStorage: đóng trang là mất, nhưng điện thoại yếu nạp lại trang sau lúc mở máy ảnh thì vẫn còn.
 // Kiosk nhiều người dùng chung nên chỉ giữ trong bộ nhớ, hết lượt là xóa.
 const STORAGE_KEY = 'tanthuan_to_khai';
 const NO_ANSWERS: Answers = {};
 
 interface Drafts {
-  /** Bà con chọn trả lời bằng lời: đọc câu hỏi rồi tự mở micro */
-  wantsVoice: boolean;
   answers: Record<string, Answers>; // mã mẫu đơn -> câu trả lời
 }
 
-const EMPTY: Drafts = { wantsVoice: false, answers: {} };
+const EMPTY: Drafts = { answers: {} };
 
 function read(): Drafts {
   if (isKiosk) return EMPTY;
@@ -45,7 +43,9 @@ const subscribe = (listener: () => void) => {
 };
 
 export const useDrafts = () => useSyncExternalStore(subscribe, () => state);
-export const useAnswers = (formId: string) => useDrafts().answers[formId] ?? NO_ANSWERS;
+/** Tờ khai đang ghi tới đâu, đọc ngay lúc gọi (dùng ngoài phần vẽ màn hình) */
+export const answersOf = (formId: string) => state.answers[formId] ?? NO_ANSWERS;
+export const useAnswers = (formId = '') => useDrafts().answers[formId] ?? NO_ANSWERS;
 
 /** Ghi thêm câu trả lời (undefined là xóa mục đó), trả về toàn bộ để biết hỏi câu nào tiếp. */
 export function saveAnswers(formId: string, changes: Record<string, string | undefined>): Answers {
@@ -59,7 +59,5 @@ export function clearAnswers(formId: string) {
   const { [formId]: _, ...answers } = state.answers;
   update({ ...state, answers });
 }
-
-export const setWantsVoice = (wantsVoice: boolean) => update({ ...state, wantsVoice });
 
 export const clearDrafts = () => update(EMPTY);

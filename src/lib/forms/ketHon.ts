@@ -19,8 +19,8 @@ export const ketHon: FormDef = {
   prepare: ['Thẻ căn cước của hai bên'],
   reminder: 'Một bên là người nước ngoài thì dán ảnh của hai bên vào ô ở đầu tờ khai.',
   groups: [
-    { id: 'nu', title: 'Bên nữ', heard: ['nữ', 'cô dâu', 'vợ'] },
-    { id: 'nam', title: 'Bên nam', heard: ['nam', 'chú rể', 'chồng'] },
+    { id: 'nu', title: 'Bên nữ' },
+    { id: 'nam', title: 'Bên nam' },
     { id: 'khac', title: 'Bản sao' },
   ],
   questions: [
@@ -50,19 +50,19 @@ export const xacNhanHonNhan: FormDef = {
     'Vợ hoặc chồng đã mất: giấy chứng tử hoặc trích lục khai tử',
   ],
   groups: [
-    { id: 'nyc', title: 'Người đi xin giấy', heard: ['tôi', 'người đi xin'] },
-    { id: 'nd', title: 'Người được xác nhận', heard: ['người được xác nhận', 'người đó'], sameAs: (a) => (isSelf(a) ? 'Người đi xin giấy' : undefined) },
+    { id: 'nyc', title: 'Người đi xin giấy' },
+    { id: 'nd', title: 'Người được xác nhận', sameAs: (a) => (isSelf(a) ? 'Người đi xin giấy' : undefined) },
     { id: 'hn', title: 'Tình trạng hôn nhân' },
-    { id: 'md', title: 'Mục đích sử dụng', heard: ['sắp cưới', 'vợ', 'chồng'] },
+    { id: 'md', title: 'Mục đích sử dụng' },
     { id: 'khac', title: 'Liên hệ' },
   ],
   questions: [
     {
       id: 'cho-ai', group: 'nyc', kind: 'choice', label: 'Xin giấy cho', ask: 'Bà con xin giấy này cho ai?', skip: false,
       choices: [
-        { value: 'ban-than', label: 'Cho chính tôi', heard: ['cho tôi', 'chính tôi', 'bản thân', 'chính mình', 'cho mình'], heardAlone: ['tôi', 'mình'], say: 'xin cho chính bà con' },
+        { value: 'ban-than', label: 'Cho chính tôi', heard: ['cho tôi', 'chính tôi', 'bản thân', 'chính mình', 'cho mình'], heardAlone: ['tôi', 'mình'] },
         {
-          value: 'nguoi-khac', label: 'Cho người khác', say: 'xin cho người khác',
+          value: 'nguoi-khac', label: 'Cho người khác',
           heard: ['con', 'em', 'anh', 'chị', 'cha', 'ba', 'bố', 'mẹ', 'má', 'cháu', 'vợ', 'chồng', 'bạn'].map((name) => `cho ${name}`),
         },
       ],
@@ -70,7 +70,7 @@ export const xacNhanHonNhan: FormDef = {
     ...personQuestions({ key: 'nyc', group: 'nyc', who: 'Bà con', extras: { gender: isSelf, residence: true, ethnicity: isSelf, nationality: isSelf } }),
     {
       id: 'nyc-quan-he', group: 'nyc', kind: 'choice', label: 'Quan hệ với người được xác nhận', ask: 'Bà con là gì của người được xác nhận?', isRequired: true, when: isForOther,
-      choices: ['Cha', 'Mẹ', 'Con', 'Anh, chị, em ruột', 'Người được ủy quyền'].map((name) => ({ value: name, label: name, say: `bà con là ${name.toLocaleLowerCase('vi')}` })),
+      choices: ['Cha', 'Mẹ', 'Con', 'Anh, chị, em ruột', 'Người được ủy quyền'].map((name) => ({ value: name, label: name })),
       other: 'Quan hệ khác', drop: RELATION_DROP,
     },
     ...personQuestions({
@@ -81,13 +81,13 @@ export const xacNhanHonNhan: FormDef = {
       id: 'tinh-trang', group: 'hn', kind: 'choice', label: 'Tình trạng hiện nay',
       ask: (a) => (isForOther(a) ? 'Hiện nay người đó đã kết hôn chưa?' : 'Hiện nay bà con đã kết hôn chưa?'),
       choices: [
-        { value: 'chua', label: 'Chưa kết hôn lần nào', heard: ['chưa', 'độc thân', ...['chưa có', 'không có', 'chưa'].flatMap((no) => [`${no} vợ`, `${no} chồng`, `${no} gia đình`]), 'chưa kết hôn', 'chưa cưới', 'chưa lập gia đình', 'chưa từng', 'chưa đăng ký'], mustConfirm: true },
-        { value: 'dang', label: 'Đang có vợ hoặc chồng', heard: ['có vợ', 'có chồng', 'đang có vợ', 'đang có chồng', 'đang có gia đình', 'chưa ly hôn'], heardAlone: ['đang có', 'đang', 'còn'], mustConfirm: true },
-        { value: 'ly-hon', label: 'Đã ly hôn, chưa kết hôn lại', heard: ['ly hôn', 'đã ly hôn', 'li hôn', 'ly dị', 'li dị', 'thôi nhau'], mustConfirm: true },
-        { value: 'goa', label: 'Vợ hoặc chồng đã mất, chưa kết hôn lại', heard: ['đã mất', 'mất rồi', 'chồng mất', 'vợ mất', 'qua đời', 'góa', 'chết'], mustConfirm: true },
+        { value: 'chua', label: 'Chưa kết hôn lần nào', heard: ['chưa', 'độc thân', ...['chưa có', 'không có', 'chưa'].flatMap((no) => [`${no} vợ`, `${no} chồng`, `${no} gia đình`]), 'chưa kết hôn', 'chưa cưới', 'chưa lập gia đình', 'chưa từng', 'chưa đăng ký'] },
+        { value: 'dang', label: 'Đang có vợ hoặc chồng', heard: ['có vợ', 'có chồng', 'đang có vợ', 'đang có chồng', 'đang có gia đình', 'chưa ly hôn'], heardAlone: ['đang có', 'đang', 'còn'] },
+        { value: 'ly-hon', label: 'Đã ly hôn, chưa kết hôn lại', heard: ['ly hôn', 'đã ly hôn', 'li hôn', 'ly dị', 'li dị', 'thôi nhau'] },
+        { value: 'goa', label: 'Vợ hoặc chồng đã mất, chưa kết hôn lại', heard: ['đã mất', 'mất rồi', 'chồng mất', 'vợ mất', 'qua đời', 'góa', 'chết'] },
         { value: 'khac', label: 'Trường hợp khác', heard: ['khác'] },
       ],
-      clarify: { heard: ['rồi', 'kết hôn', 'cưới', 'có gia đình'], say: 'Hiện đang có vợ hoặc chồng, đã ly hôn, hay vợ chồng đã mất?' },
+      clarify: 'Hiện đang có vợ hoặc chồng, đã ly hôn, hay vợ chồng đã mất?',
     },
     {
       id: 'hn-ghi', group: 'hn', kind: 'text', label: 'Nội dung ghi trên tờ khai', ask: 'Bà con muốn xác nhận nội dung nào?', isRequired: true, maxLength: 300, when: status('khac'),
@@ -111,9 +111,9 @@ export const xacNhanHonNhan: FormDef = {
     {
       id: 'muc-dich', group: 'md', kind: 'choice', label: 'Mục đích', ask: 'Bà con xin giấy để làm gì?', isRequired: true, skip: false,
       choices: [
-        { value: 'ket-hon', label: 'Đăng ký kết hôn', heard: ['kết hôn', 'cưới'], say: 'để đăng ký kết hôn' },
-        { value: 'Bổ sung hồ sơ mua bán, chuyển nhượng nhà đất', label: 'Mua bán, chuyển nhượng nhà đất', heard: ['mua bán', 'nhà đất', 'mua nhà', 'bán nhà', 'mua đất', 'bán đất', 'chuyển nhượng'], say: 'để mua bán, chuyển nhượng nhà đất' },
-        { value: 'Bổ sung hồ sơ vay vốn ngân hàng', label: 'Vay vốn ngân hàng', heard: ['vay', 'vay vốn', 'ngân hàng'], say: 'để vay vốn ngân hàng' },
+        { value: 'ket-hon', label: 'Đăng ký kết hôn', heard: ['kết hôn', 'cưới'] },
+        { value: 'Bổ sung hồ sơ mua bán, chuyển nhượng nhà đất', label: 'Mua bán, chuyển nhượng nhà đất', heard: ['mua bán', 'nhà đất', 'mua nhà', 'bán nhà', 'mua đất', 'bán đất', 'chuyển nhượng'] },
+        { value: 'Bổ sung hồ sơ vay vốn ngân hàng', label: 'Vay vốn ngân hàng', heard: ['vay', 'vay vốn', 'ngân hàng'] },
       ],
       other: 'Việc khác, ví dụ: Bổ sung hồ sơ xin việc', drop: /^(?:(?:tôi|con|cần|xin|làm|dùng)\s+)*(?:để|là)\s+/i,
     },

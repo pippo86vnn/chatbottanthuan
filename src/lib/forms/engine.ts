@@ -40,13 +40,16 @@ export function resolveAnswers(form: FormDef, answers: Answers): Answers {
 
 export const askText = (text: Question['ask'], answers: Answers) => (typeof text === 'function' ? text(answers) : text);
 
-export const displayValue = (question: Question, value: string) =>
+const displayValue = (question: Question, value: string) =>
   question.choices?.find((choice) => choice.value === value)?.label ??
   (question.kind === 'name' ? value.toLocaleUpperCase('vi') : question.unit ? `${value} ${question.unit}` : value);
 
 /** Đúng chữ ghi trên tờ khai (nút "Gái (Nữ)" thì ghi "Nữ"). Rỗng nếu là câu chỉ để biết hỏi tiếp phần nào, tờ khai không có mục đó. */
 const writtenValue = (question: Question, value: string) =>
   question.skip === false && !question.isRequired ? '' : question.choices ? value : displayValue(question, value);
+
+/** Số giấy tờ, số điện thoại: chỉ bấm trên màn hình, không đọc thành tiếng, không gửi cho trợ lý. */
+export const isTypedOnly = (question: Question) => question.kind === 'card' || question.kind === 'phone' || question.typedOnly === true;
 
 /** Các mục đã ghi theo từng phần của tờ khai, cho trang xem lại và danh sách chép sang Cổng. */
 export const summaryOf = (form: FormDef, answers: Answers) =>
@@ -71,6 +74,15 @@ export const missingQuestions = (form: FormDef, answers: Answers) =>
 /** Câu đầu tiên chưa trả lời, kể cả câu mới phát sinh sau khi sửa. Hết câu thì tới trang xem lại. */
 export const nextStep = (form: FormDef, answers: Answers) =>
   askedQuestions(form, answers).find((question) => !(question.id in answers))?.id ?? REVIEW_STEP;
+
+/**
+ * Câu đang hỏi lúc trò chuyện. Chụp thẻ căn cước không phải một câu riêng mà đi kèm câu hỏi họ tên: có thẻ thì bấm chụp,
+ * không thì nói luôn. Hỏi riêng "có thẻ ở đây không?" thì bà con đáp "không, cứ hỏi đi" là trợ lý hỏi lại mãi câu đó.
+ */
+export function talkingPoint(form: FormDef, answers: Answers): { question?: Question; scan?: Question } {
+  const next = askedQuestions(form, answers).find(({ id }) => !(id in answers));
+  return next?.kind === 'scan' ? { question: form.questions.find(({ id }) => id === `${next.person}-ten`), scan: next } : { question: next };
+}
 
 export function previousStep(form: FormDef, answers: Answers, currentId: string): string | undefined {
   const order = form.questions.findIndex((question) => question.id === currentId);
@@ -136,10 +148,16 @@ export function readAnswer(question: Question, raw: string): { value: string } |
 }
 
 /** Câu chỉ trả lời có hoặc không */
-export const isYesNo = (question: Question) => question.choices?.length === 2 && question.choices.every(({ value }) => value === 'co' || value === 'khong');
+const isYesNo = (question: Question) => question.choices?.length === 2 && question.choices.every(({ value }) => value === 'co' || value === 'khong');
 
-const tidyFor = (question: Question) =>
-  question.isPlace ? tidyPlace : question.isCode ? tidyCode : question.isFloors ? tidyFloors : tidyText;
+/** Sửa chữ nghe được cho hợp với ô: thêm dấu phẩy, đổi số nhà, bỏ lời nói kèm, viết hoa tên riêng. */
+export function tidyFreeText(question: Question, spoken: string): string {
+  const tidy = question.isPlace ? tidyPlace : question.isCode ? tidyCode : question.isFloors ? tidyFloors : tidyText;
+  const text = tidy(question.drop ? stripPoliteWords(spoken).replace(question.drop, '') : spoken);
+  // Nghe ra toàn chữ thường thì viết hoa tên riêng; đã có chữ hoa ("Cộng hòa Liên bang Đức") thì để nguyên
+  const isPlain = question.isProperName && text.slice(1) === text.slice(1).toLocaleLowerCase('vi');
+  return shorten(isPlain ? text.split(' ').map(capitalizeFirst).join(' ') : text, question.maxLength ?? 60);
+}
 
 /** Đổi lời bà con vừa nói thành nội dung điền vào ô. SKIPPED là muốn bỏ qua, null là chưa hiểu. */
 export function readSpeech(question: Question, spoken: string): string | null {
@@ -160,8 +178,7 @@ export function readSpeech(question: Question, spoken: string): string | null {
     case 'choice':
       if (!question.other) return null;
   }
-  const text = tidyFor(question)(question.drop ? stripPoliteWords(spoken).replace(question.drop, '') : spoken);
-  return shorten(question.isProperName ? text.split(' ').map(capitalizeFirst).join(' ') : text, question.maxLength ?? 60) || null;
+  return tidyFreeText(question, spoken) || null;
 }
 
 /** Mẫu hộ tịch chỉ bắt buộc ghi nơi cư trú, dân tộc, quốc tịch khi thiếu số căn cước hoặc thiếu ngày sinh đầy đủ. */

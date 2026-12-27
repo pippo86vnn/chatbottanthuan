@@ -26,7 +26,7 @@ const parentQuestions = (isRelative: boolean): Question[] => [
     ask: 'Có ghi tên cha trên giấy khai sinh không?', hint: 'Mẹ đơn thân, chưa xác định được cha thì chọn Để trống.',
     choices: [
       { value: 'co', label: 'Có ghi tên cha', heard: ['có'] },
-      { value: 'khong', label: 'Để trống phần của cha', heard: ['không', 'để trống'], mustConfirm: true },
+      { value: 'khong', label: 'Để trống phần của cha', heard: ['không', 'để trống'] },
     ],
   },
   ...personQuestions({
@@ -40,15 +40,14 @@ const applicantQuestions: Question[] = personQuestions({
   extras: { residence: true, ethnicity: isParent, nationality: isParent },
 });
 
-const APPLICANT = ['tôi', 'người đi khai', 'người khai'];
 const parentGroups = [
-  { id: 'me', title: 'Mẹ', heard: ['mẹ', 'má'], sameAs: (a: Answers) => (isRelation('Mẹ')(a) ? 'Người đi khai' : undefined) },
-  { id: 'cha', title: 'Cha', heard: ['cha', 'ba', 'bố'], sameAs: (a: Answers) => (isRelation('Cha')(a) ? 'Người đi khai' : undefined) },
+  { id: 'me', title: 'Mẹ', sameAs: (a: Answers) => (isRelation('Mẹ')(a) ? 'Người đi khai' : undefined) },
+  { id: 'cha', title: 'Cha', sameAs: (a: Answers) => (isRelation('Cha')(a) ? 'Người đi khai' : undefined) },
 ];
 
 const HEARD: Record<string, string[]> = { Mẹ: ['má'], Cha: ['ba', 'bố', 'tía'] };
 const relationChoices = (names: string[]): Choice[] =>
-  names.map((name) => ({ value: name, label: name, heard: HEARD[name], say: `bà con là ${name.toLocaleLowerCase('vi')} của bé` }));
+  names.map((name) => ({ value: name, label: name, heard: HEARD[name] }));
 
 export const khaiSinh: FormDef = {
   id: 'khai-sinh',
@@ -56,8 +55,8 @@ export const khaiSinh: FormDef = {
   isSubmittedOnline: true,
   prepare: ['Giấy chứng sinh của bé', 'Thẻ căn cước của cha và mẹ', 'Giấy chứng nhận kết hôn (nếu có)'],
   groups: [
-    { id: 'nyc', title: 'Người đi khai', heard: APPLICANT },
-    { id: 'be', title: 'Em bé', heard: ['em bé', 'bé', 'con', 'cháu'] },
+    { id: 'nyc', title: 'Người đi khai' },
+    { id: 'be', title: 'Em bé' },
     ...parentGroups,
     { id: 'gcn', title: 'Giấy chứng nhận kết hôn của cha mẹ' },
     { id: 'khac', title: 'Bản sao và liên hệ' },
@@ -66,12 +65,12 @@ export const khaiSinh: FormDef = {
     {
       id: RELATION, group: 'nyc', kind: 'choice', label: 'Quan hệ với em bé', ask: 'Bà con là gì của em bé?', skip: false, isRequired: true,
       choices: relationChoices(['Mẹ', 'Cha', 'Bà nội', 'Bà ngoại', 'Ông nội', 'Ông ngoại']), other: 'Người khác, ví dụ: cô ruột', drop: RELATION_DROP,
-      clarify: { heard: ['bà', 'ông'], say: 'Bà con là bà nội, bà ngoại, ông nội hay ông ngoại?' },
+      clarify: 'Bà con là bà nội, bà ngoại, ông nội hay ông ngoại?',
     },
     ...applicantQuestions,
     { id: 'be-ten', group: 'be', kind: 'name', label: 'Họ và tên', ask: 'Em bé tên gì?', say: 'Em bé tên gì? Bà con nói đủ họ và tên.', hint: 'Ghi đủ họ, chữ đệm và tên.', isRequired: true },
     { id: 'be-ngay-sinh', group: 'be', kind: 'date', label: 'Ngày sinh', ask: 'Em bé sinh ngày nào?', isRequired: true },
-    { id: 'be-gioi-tinh', group: 'be', kind: 'choice', label: 'Giới tính', ask: 'Em bé là trai hay gái?', isRequired: true, choices: GENDERS.map((item) => ({ ...item, ...(item.value === 'Nam' ? { label: 'Trai (Nam)', say: 'bé trai' } : { label: 'Gái (Nữ)', say: 'bé gái' }) })) },
+    { id: 'be-gioi-tinh', group: 'be', kind: 'choice', label: 'Giới tính', ask: 'Em bé là trai hay gái?', isRequired: true, choices: GENDERS.map((item) => ({ ...item, label: item.value === 'Nam' ? 'Trai (Nam)' : 'Gái (Nữ)' })) },
     { ...ETHNICITY, id: 'be-dan-toc', group: 'be', ask: 'Em bé theo dân tộc nào?', hint: 'Theo dân tộc của cha hoặc mẹ.', isRequired: true },
     { ...NATIONALITY, id: 'be-quoc-tich', group: 'be', ask: 'Em bé có quốc tịch nào?', isRequired: true },
     {
@@ -118,8 +117,8 @@ export const khaiSinhLai: FormDef = {
   isSubmittedOnline: true,
   prepare: ['Thẻ căn cước của người đi khai', 'Giấy khai sinh cũ hoặc bản sao (nếu còn)', 'Họ tên, năm sinh của cha và mẹ'],
   groups: [
-    { id: 'nyc', title: 'Người đi khai', heard: APPLICANT },
-    { id: 'be', title: 'Người được khai sinh lại', heard: ['người được khai sinh', 'người đó'] },
+    { id: 'nyc', title: 'Người đi khai' },
+    { id: 'be', title: 'Người được khai sinh lại' },
     ...parentGroups,
     { id: 'cu', title: 'Lần khai sinh trước đây' },
     { id: 'khac', title: 'Bản sao' },
@@ -129,17 +128,17 @@ export const khaiSinhLai: FormDef = {
       id: RELATION, group: 'nyc', kind: 'choice', label: 'Quan hệ với người được khai sinh', ask: 'Bà con khai sinh lại cho ai?', skip: false, isRequired: true,
       hint: 'Khai cho người khác thì chọn bà con là gì của người đó.',
       choices: [
-        { value: 'Bản thân', label: 'Cho chính tôi', heard: ['cho tôi', 'chính tôi', 'bản thân', 'chính mình', 'cho mình'], heardAlone: ['tôi', 'mình'], say: 'khai cho chính bà con' },
-        { value: 'Mẹ', label: 'Tôi là mẹ', heard: ['là mẹ', 'là má'], say: 'bà con là mẹ của người đó' },
-        { value: 'Cha', label: 'Tôi là cha', heard: ['là cha', 'là ba', 'là bố'], say: 'bà con là cha của người đó' },
+        { value: 'Bản thân', label: 'Cho chính tôi', heard: ['cho tôi', 'chính tôi', 'bản thân', 'chính mình', 'cho mình'], heardAlone: ['tôi', 'mình'] },
+        { value: 'Mẹ', label: 'Tôi là mẹ', heard: ['là mẹ', 'là má'] },
+        { value: 'Cha', label: 'Tôi là cha', heard: ['là cha', 'là ba', 'là bố'] },
         // Hỏi "khai cho ai" mà đáp "mẹ tôi" thì người đi khai là con
         {
-          value: 'Con', label: 'Tôi là con', say: 'bà con là con của người đó',
+          value: 'Con', label: 'Tôi là con',
           heard: ['là con', ...['cha', 'mẹ', 'ba', 'má', 'bố'].flatMap((name) => [`cho ${name}`, `${name} tôi`])], heardAlone: ['cha', 'mẹ', 'ba', 'má', 'bố'],
         },
       ],
       other: 'Quan hệ khác, ví dụ: anh ruột', drop: RELATION_DROP,
-      clarify: { heard: ['cho con', 'cho em', 'cho anh', 'cho chị', 'cho cháu', 'cho vợ', 'cho chồng', 'cho người', 'cho bạn'], say: 'Bà con là gì của người đó? Ví dụ: mẹ, cha, anh ruột.' },
+      clarify: 'Bà con là gì của người đó? Ví dụ: mẹ, cha, anh ruột.',
     },
     ...applicantQuestions,
     { id: 'be-ten', group: 'be', kind: 'name', label: 'Họ và tên', ask: 'Người được khai sinh lại tên gì?', say: 'Người được khai sinh lại tên gì? Bà con nói đủ họ và tên.', hint: 'Ghi đủ họ, chữ đệm và tên.', isRequired: true, when: isNot('Bản thân') },

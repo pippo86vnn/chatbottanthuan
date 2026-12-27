@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { MessageCircle, Mic, Square, TriangleAlert } from 'lucide-react';
+import { Mic, Square, TriangleAlert } from 'lucide-react';
 import { buttonPrimary, buttonSecondary } from '../../components/ui';
 import { useVoiceChat } from '../../hooks/useVoiceChat';
-import { isTypedOnly } from '../../lib/forms/dialogue';
-import { setWantsVoice } from '../../lib/forms/draft';
-import { cardWarningFor, readAnswer, readSpeech } from '../../lib/forms/engine';
+import { cardWarningFor, isTypedOnly, readAnswer, readSpeech, valueOf } from '../../lib/forms/engine';
 import { Answers, Question, SKIPPED } from '../../lib/forms/types';
-import { stopSpeaking, unlockSpeaker } from '../../lib/speaker';
+import { stopSpeaking } from '../../lib/speaker';
 import { AnswerInput } from './AnswerInput';
 
 const bigButton = 'w-full min-h-14 text-lg';
@@ -14,20 +12,22 @@ const bigButton = 'w-full min-h-14 text-lg';
 interface TypedAnswerProps {
   question: Question;
   answers: Answers;
-  /** Nội dung ghi sẵn trong ô: câu trả lời cũ, hoặc lời vừa nghe được để bà con sửa lại */
-  initial: string;
+  /** Mã phần tử chứa câu hỏi; lời gợi ý mang mã này thêm đuôi "-goi-y" */
+  labelId: string;
   /** Mở thẳng ô "khác" của câu chọn */
   startsWithOther?: boolean;
-  /** Đang nói chuyện thì máy tự nghe, không cần nút Bấm để nói */
-  isTalking: boolean;
+  /** Đang trò chuyện thì trợ lý tự nghe, không cần nút Bấm để nói */
+  isTalking?: boolean;
+  autoFocus?: boolean;
   onSave: (value: string) => void;
 }
 
 /** Trả lời bằng cách bấm chọn hoặc gõ; ngại gõ thì bấm nút rồi nói riêng câu này. */
-export const TypedAnswer: React.FC<TypedAnswerProps> = ({ question, answers, initial, startsWithOther, isTalking, onSave }) => {
+export const TypedAnswer: React.FC<TypedAnswerProps> = ({ question, answers, labelId, startsWithOther = false, isTalking = false, autoFocus = true, onSave }) => {
   const isListed = (answer: string) => question.choices?.some((choice) => choice.value === answer) ?? false;
-  const [value, setValue] = useState(startsWithOther && isListed(initial) ? '' : initial);
-  const [isOther, setIsOther] = useState(startsWithOther || (question.kind === 'choice' && initial !== '' && !isListed(initial)));
+  const written = valueOf(question, answers);
+  const [value, setValue] = useState(startsWithOther && isListed(written) ? '' : written);
+  const [isOther, setIsOther] = useState(startsWithOther || (question.kind === 'choice' && written !== '' && !isListed(written)));
   const [problem, setProblem] = useState<string | null>(null);
   const [isHeard, setIsHeard] = useState(false); // nội dung trong ô là lời vừa nói, cần bà con xem lại
   const { isSupported, voiceError, isRecording, transcript, finalTranscript, startRecording, stopRecording } = useVoiceChat('gõ câu trả lời');
@@ -87,12 +87,12 @@ export const TypedAnswer: React.FC<TypedAnswerProps> = ({ question, answers, ini
         }}
         onEnter={submit}
         onFocus={() => {
-          if (!isTalking) stopSpeaking();
+          stopSpeaking();
           if (isRecording) stopRecording();
         }}
-        autoFocus
-        labelledBy="cau-hoi"
-        describedBy="goi-y"
+        autoFocus={autoFocus}
+        labelledBy={labelId}
+        describedBy={`${labelId}-goi-y`}
       />
 
       {isRecording && (
@@ -110,7 +110,7 @@ export const TypedAnswer: React.FC<TypedAnswerProps> = ({ question, answers, ini
         <p role="status" className="text-ink-soft">{isListed(value) ? 'Bà con xem tôi chọn đúng chưa.' : 'Bà con đọc lại giúp tôi, đúng từng chữ, từng dấu.'}</p>
       )}
 
-      {needsSubmit && !isRecording && <button type="submit" className={`${buttonPrimary} ${bigButton}`}>{isHeard ? 'Đúng rồi, tiếp tục' : 'Tiếp tục'}</button>}
+      {needsSubmit && !isRecording && <button type="submit" className={`${buttonPrimary} ${bigButton}`}>{isTalking ? 'Ghi vào tờ khai' : isHeard ? 'Đúng rồi, tiếp tục' : 'Tiếp tục'}</button>}
       {canDictate && (
         <button
           type="button"
@@ -127,18 +127,6 @@ export const TypedAnswer: React.FC<TypedAnswerProps> = ({ question, answers, ini
         </button>
       )}
       {skipLabel && <button type="button" onClick={() => onSave(SKIPPED)} className={`${buttonSecondary} ${bigButton}`}>{skipLabel}</button>}
-      {isSupported && !isTalking && (
-        <button
-          type="button"
-          onClick={() => {
-            unlockSpeaker();
-            setWantsVoice(true);
-          }}
-          className="inline-flex items-center gap-2 min-h-11 font-medium text-admin-700 underline underline-offset-4"
-        >
-          <MessageCircle className="w-5 h-5 shrink-0" aria-hidden="true" /> Chuyển sang nói chuyện
-        </button>
-      )}
     </form>
   );
 };

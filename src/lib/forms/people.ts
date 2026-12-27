@@ -15,15 +15,15 @@ export const ETHNICITY: Pick<Question, 'kind' | 'label' | 'choices' | 'other' | 
     { name: 'Hoa' },
     { name: 'Khơ-me', heard: ['khơ me', 'khmer', 'khơ mer', 'khờ me'] },
     { name: 'Chăm', heard: ['chàm'] },
-  ].map(({ name, heard }) => ({ value: name, label: name, heard, say: `dân tộc ${name}` })),
+  ].map(({ name, heard }) => ({ value: name, label: name, heard })),
 };
 export const NATIONALITY: typeof ETHNICITY = {
   kind: 'choice', label: 'Quốc tịch', other: 'Quốc tịch khác', isProperName: true, drop: /^(?:(?:là|người|nước|có|quốc tịch)\s+)+/i,
-  choices: [{ value: 'Việt Nam', label: 'Việt Nam', heard: ['việt'], say: 'quốc tịch Việt Nam' }],
+  choices: [{ value: 'Việt Nam', label: 'Việt Nam', heard: ['việt'] }],
 };
 export const GENDERS: Choice[] = [
-  { value: 'Nam', label: 'Nam', heard: ['nam', 'trai', 'đàn ông'], heardAlone: ['năm', 'chai'], say: 'giới tính nam' },
-  { value: 'Nữ', label: 'Nữ', heard: ['nữ', 'gái', 'đàn bà', 'phụ nữ'], heardAlone: ['nữa', 'gáy'], say: 'giới tính nữ' },
+  { value: 'Nam', label: 'Nam', heard: ['nam', 'trai', 'đàn ông'], heardAlone: ['năm', 'chai'] },
+  { value: 'Nữ', label: 'Nữ', heard: ['nữ', 'gái', 'đàn bà', 'phụ nữ'], heardAlone: ['nữa', 'gáy'] },
 ];
 
 /** Tự ghi quan hệ: "tôi là dì ruột của bé" chỉ ghi "Dì ruột" */
@@ -37,6 +37,9 @@ function cardIssuer(issuedOn: string): string {
   if (date >= 20181010) return 'Cục Cảnh sát QLHC về TTXH';
   return 'Cục Cảnh sát ĐKQL cư trú và DLQG về dân cư';
 }
+
+/** Đã nói họ tên rồi thì thôi chụp thẻ. Lúc tự gõ mà từng qua bước này thì vẫn bấm Câu trước quay lại được. */
+export const isScanAsked = (key: string): When => (a) => !isKiosk && (`${key}-quet` in a || !(`${key}-ten` in a));
 
 interface PersonSpec {
   /** Đầu mã câu hỏi: 'me' -> me-ten, me-ngay-sinh, me-so... */
@@ -68,7 +71,7 @@ export function personQuestions({ key, group, who, when, gender, isRelative, ext
     {
       id: id('quet'), group, kind: 'scan', label: 'Quét thẻ căn cước', person: key, gender, when, skip: false,
       ask: isSelf ? 'Bà con có thẻ căn cước ở đây không?' : `Bà con có thẻ căn cước ${of} ở đây không?`,
-      isAsked: () => !isKiosk,
+      isAsked: isScanAsked(key),
     },
     {
       id: id('ten'), group, kind: 'name', label: 'Họ và tên', when, isRequired: true, isAsked: isAsked('ten'), skip,

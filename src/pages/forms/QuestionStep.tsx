@@ -1,116 +1,57 @@
-import React, { useState } from 'react';
-import { buttonPrimary, buttonSecondary, card } from '../../components/ui';
-import { isTypedOnly, talkAbout } from '../../lib/forms/dialogue';
-import { displayValue, valueOf } from '../../lib/forms/engine';
-import { FormDef, Question, SKIPPED } from '../../lib/forms/types';
-import { AnswerInput } from './AnswerInput';
-import { QuestionFrame } from './QuestionFrame';
+import React, { useEffect, useRef } from 'react';
+import { Volume2 } from 'lucide-react';
+import { saveAnswers, useAnswers } from '../../lib/forms/draft';
+import { askedQuestions, askText, nextStep, previousStep } from '../../lib/forms/engine';
+import { FormDef, Question } from '../../lib/forms/types';
+import { speak, stopSpeaking, useVietnameseVoice } from '../../lib/speaker';
+import { CardScan } from './CardScan';
+import { goToStep, StepBar, TalkInstead } from './steps';
 import { TypedAnswer } from './TypedAnswer';
-import { useStep } from './useStep';
-import { Talk, useTalk } from './useTalk';
-import { VoiceBar } from './VoiceBar';
 
-const bigButton = 'w-full min-h-14 text-lg';
+const LABEL_ID = 'cau-hoi';
 
-interface SpokenAnswerProps {
-  question: Question;
-  talk: Talk;
-  onSave: (value: string) => void;
-  onOther: () => void;
-}
-
-/** Trong lúc nói chuyện: các mục để bấm nếu muốn, và nội dung máy vừa ghi để bà con xem lại. */
-const SpokenAnswer: React.FC<SpokenAnswerProps> = ({ question, talk, onSave, onOther }) => {
-  const { draft } = talk;
-  const isListed = question.choices?.some(({ value }) => value === draft) ?? false;
-  return (
-    <div className="space-y-3">
-      {question.kind === 'choice' && (!draft || isListed) && (
-        <AnswerInput
-          question={question} value={draft} onChoose={onSave} isOther={false} onOther={onOther} autoFocus={false}
-          onChange={() => {}} onEnter={() => {}} onFocus={() => {}} labelledBy="cau-hoi" describedBy="goi-y"
-        />
-      )}
-      {draft && !isListed && (
-        <div className={`${card} p-4 sm:p-5`}>
-          <p className="text-ink-soft">Tôi ghi là</p>
-          <p className="mt-0.5 text-2xl font-bold leading-snug wrap-anywhere">{displayValue(question, draft)}</p>
-        </div>
-      )}
-      {draft && <button type="button" onClick={() => onSave(draft)} className={`${buttonPrimary} ${bigButton}`}>Đúng rồi</button>}
-      {draft && !isListed && <button type="button" onClick={() => talk.restart({ draft: '' })} className={`${buttonSecondary} ${bigButton}`}>Nói lại</button>}
-      {!draft && question.skip !== false && <button type="button" onClick={() => onSave(SKIPPED)} className={buttonSecondary}>{question.skip ?? 'Không nhớ'}, bỏ qua câu này</button>}
-    </div>
-  );
-};
-
-/** Một câu hỏi trên một màn hình. Trang cha đổi key theo câu, nên trạng thái ở đây chỉ thuộc về câu này. */
+/** Tự bấm và gõ: một câu hỏi trên một màn hình. Trang cha đổi key theo câu, nên trạng thái ở đây chỉ thuộc về câu này. */
 export const QuestionStep: React.FC<{ form: FormDef; question: Question }> = ({ form, question }) => {
-  const { answers, isTalking, previousId, last, lead, save, goBack } = useStep(form, question);
-  /** Đang nói chuyện nhưng riêng câu này thì gõ. other: mở thẳng ô "khác". */
-  const [typing, setTyping] = useState<'answer' | 'other' | null>(isTypedOnly(question) ? 'answer' : null);
+  const answers = useAnswers(form.id);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const hasVoice = useVietnameseVoice();
+  const ask = askText(question.ask, answers);
+  const hint = question.hint && askText(question.hint, answers);
+  const previous = previousStep(form, answers, question.id);
 
-  const talk: Talk = useTalk(
-    isTalking ? question.id : null,
-    (io, start) => {
-      if (start.isAgain) return talkAbout(question, answers, io, { lead: start.lead, draft: start.draft, previous: last });
-      const draft = valueOf(question, answers);
-      io.show(draft);
-      return talkAbout(question, answers, io, { lead, draft, previous: last });
-    },
-    (outcome) => {
-      if (outcome.type === 'answer') save({ [question.id]: outcome.value }, outcome.lead);
-      else if (outcome.type === 'type') setTyping((now) => now ?? 'answer');
-      else if (outcome.type === 'back' && !goBack()) talk.restart({ draft: '', lead: 'Đây là câu đầu tiên.' });
-    }
-  );
-  const type = (kind: 'answer' | 'other') => {
-    talk.release();
-    setTyping(kind);
-  };
+  const asked = askedQuestions(form, answers);
+  const groups = form.groups.filter((group) => asked.some((item) => item.group === group.id));
+  const group = groups.findIndex((item) => item.id === question.group);
 
-  const isTyping = !isTalking || typing !== null;
-  const onSave = (value: string) => save({ [question.id]: value });
+  const save = (changes: Record<string, string | undefined>) => goToStep(form.id, nextStep(form, saveAnswers(form.id, changes)));
+
+  useEffect(() => {
+    // Câu gõ thì con trỏ nằm sẵn trong ô; câu bấm thì đặt ở câu hỏi để trình đọc màn hình đọc lên
+    if (question.kind === 'choice' || question.kind === 'scan') heading.current?.focus({ preventScroll: true });
+    return stopSpeaking;
+  }, []);
 
   return (
-    <QuestionFrame
-      form={form}
-      question={question}
-      answers={answers}
-      previousId={previousId}
-      isTyping={isTyping}
-      showsAnswer={isTalking && talk.draft !== ''}
-      voiceBar={
-        isTalking && (
-          <VoiceBar
-            talk={{
-              ...talk,
-              restart: (options) => {
-                if (!isTypedOnly(question)) setTyping(null);
-                talk.restart(options);
-              },
-            }}
-            waitingFor="Xong thì bà con bấm “Tiếp tục”, tôi hỏi câu sau."
-            isAtEnd={isTyping}
-            isTypedOnly={isTypedOnly(question)}
-            onType={isTyping ? undefined : () => type('answer')}
-          />
-        )
-      }
-    >
-      {isTyping ? (
-        <TypedAnswer
-          key={isTalking ? 'noi-chuyen' : 'tu-go'}
-          question={question}
-          answers={answers}
-          initial={talk.draft || valueOf(question, answers)}
-          startsWithOther={typing === 'other'}
-          isTalking={isTalking}
-          onSave={onSave}
-        />
-      ) : (
-        <SpokenAnswer question={question} talk={talk} onSave={onSave} onOther={() => type('other')} />
-      )}
-    </QuestionFrame>
+    <>
+      <StepBar formId={form.id} previous={previous} previousLabel={previous ? 'Câu trước' : 'Quay lại'} progress={asked.indexOf(question) / asked.length} />
+      <div className="max-w-2xl mx-auto px-4 pt-4 pb-8 lg:pt-10">
+        <p className="text-sm font-semibold text-admin-800">Phần {group + 1}/{groups.length}: {groups[group]?.title}</p>
+        <h1 ref={heading} tabIndex={-1} id={LABEL_ID} className="mt-1 text-2xl sm:text-3xl font-bold leading-tight outline-none">{ask}</h1>
+        {hint && <p id={`${LABEL_ID}-goi-y`} className="mt-2 text-ink-soft">{hint}</p>}
+        {hasVoice && (
+          <button type="button" onClick={() => speak(ask)} className="mt-1 inline-flex items-center gap-2 min-h-11 font-medium text-admin-700 underline underline-offset-4">
+            <Volume2 className="w-5 h-5 shrink-0" aria-hidden="true" /> Nghe câu hỏi
+          </button>
+        )}
+        <div className="mt-4">
+          {question.kind === 'scan' ? (
+            <CardScan form={form} question={question} isScanned={answers[question.id] === 'xong'} onDone={save} />
+          ) : (
+            <TypedAnswer question={question} answers={answers} labelId={LABEL_ID} onSave={(value) => save({ [question.id]: value })} />
+          )}
+        </div>
+        <TalkInstead formId={form.id} />
+      </div>
+    </>
   );
 };

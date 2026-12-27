@@ -68,8 +68,12 @@ export async function readCardPhoto(file: Blob): Promise<CardInfo | null> {
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
-    image.src = url;
-    await image.decode();
+    // Không dùng decode(): trang đang bị che (vừa ở máy ảnh về) thì decode() đứng im
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = reject;
+      image.src = url;
+    });
     const found = await readWithBrowser(image);
     if (found) return found;
 

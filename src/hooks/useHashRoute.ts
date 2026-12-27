@@ -13,11 +13,14 @@ export const TAB_HASH: Record<TabType, string> = {
 };
 
 const FIELD_SEGMENT = 'nhom';
+/** Trò chuyện để điền đơn: #dien-don/tro-chuyen (chưa biết tờ khai nào) hoặc #dien-don/<mẫu>/tro-chuyen */
+export const TALK_STEP = 'tro-chuyen';
 
 export const procedureHref = (code: string) => `${TAB_HASH.procedures}/${encodeURIComponent(code)}`;
 export const fieldHref = (field: string) => `${TAB_HASH.procedures}/${FIELD_SEGMENT}/${toSlug(field)}`;
 /** Trang giới thiệu của một mẫu đơn, hoặc thẳng tới một bước (mã câu hỏi, xem-lai, xong). */
 export const formHref = (formId: string, step?: string) => [TAB_HASH.forms, formId, step].filter(Boolean).join('/');
+export const talkHref = (formId: string) => formHref(formId, TALK_STEP);
 export const adminHref = (section: string) => `${TAB_HASH.admin}/${section}`;
 
 export interface Route {

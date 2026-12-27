@@ -27,7 +27,7 @@ const spellWith = (word: string, letters: string) => {
 };
 
 /** "Tường Vi" nghe thêm "y dài" -> "Tường Vy". Lời nói có nhắc chữ nào thì sửa chữ đó, không thì sửa chữ cuối. */
-export function applySpelling(name: string, spoken: string): string | null {
+function applySpelling(name: string, spoken: string): string | null {
   const match = lower(spoken).match(/(?:^|\s)(\S+\s+)?(?:là\s+)?[iy] (dài|ngắn)(?:\s|$)/);
   if (!match) return null;
   const letters = match[2] === 'dài' ? LONG_Y : SHORT_I;
@@ -36,13 +36,6 @@ export function applySpelling(name: string, spoken: string): string | null {
   const mentioned = match[1]?.trim();
   const target = [...words].reverse().find((word) => hasEitherSpelling(word) && (!mentioned || !hasEitherSpelling(mentioned) || sound(word) === sound(mentioned)));
   return target ? words.map((word) => (word === target ? spellWith(word, letters) : word)).join(' ') : null;
-}
-
-/** Tên viết được hai cách thì nói rõ, vì đọc lên nghe như nhau: "Vy y dài". */
-export function spellingNote(name: string): string {
-  const last = name.split(' ').pop() ?? '';
-  if (!hasEitherSpelling(last)) return '';
-  return `${last} ${LONG_Y.includes(last.slice(-1).toLocaleLowerCase('vi')) ? 'y dài' : 'i ngắn'}`;
 }
 
 /** "dạ tôi tên là nguyễn văn an ạ" -> "Nguyễn Văn An". */
@@ -135,16 +128,18 @@ export const tidyCode = (text: string) =>
 const FLOOR_START = '(?:\\d+ (?:tầng|lầu)(?! \\d)|(?:tầng|lầu) (?:\\d|trệt|hầm|lửng|thượng|kỹ)|tum|sân thượng|gác|áp mái|không có)';
 
 /** Kích thước từng tầng: "tầng trệt sáu mươi mét vuông lầu một 65 mét vuông" -> "Tầng trệt 60 m², lầu 1 65 m²". */
-export const tidyFloors = (text: string) =>
-  capitalizeFirst(
-    stripPoliteWords(text)
-      .replace(new RegExp(`(^|\\s)(${NUMBER_RUN})(?=\\s|,|$)`, 'gi'), (match, space: string, run: string) => (/^không/i.test(run) ? match : space + wordsToNumber(run)))
-      .replace(/(\d)\s*(?:mét vuông|m2|m 2)(?=\s|,|$)/gi, '$1 m²')
-      .replace(/(\d)\s*(?:mét|m)\s+(\d)(?!\d* ?m)/gi, '$1,$2 m')
-      .replace(/(\d)\s*mét(?=\s|,|$)/gi, '$1 m')
-      .replace(/(\d)\s+phẩy\s+(?=\d)/gi, '$1,')
-      .replace(new RegExp(`([^\\s,]+)\\s+(?=${FLOOR_START})`, 'gi'), (match, before: string) => (/^(?:và|có|gồm|với|là)$/i.test(before) ? match : `${before}, `))
+export function tidyFloors(text: string): string {
+  const sizes = stripPoliteWords(text)
+    .replace(new RegExp(`(^|\\s)(${NUMBER_RUN})(?=\\s|,|$)`, 'gi'), (match, space: string, run: string) => (/^không/i.test(run) ? match : space + wordsToNumber(run)))
+    .replace(/(\d)\s*(?:mét vuông|m2|m 2)(?=\s|,|$)/gi, '$1 m²')
+    .replace(/(\d)\s*(?:mét|m)\s+(\d)(?!\d* ?m)/gi, '$1,$2 m')
+    .replace(/(\d)\s*mét(?=\s|,|$)/gi, '$1 m')
+    .replace(/(\d)\s+phẩy\s+(?=\d)/gi, '$1,');
+  if (/[,;]\s/.test(sizes)) return capitalizeFirst(sizes); // đã tách sẵn từng tầng
+  return capitalizeFirst(
+    sizes.replace(new RegExp(`([^\\s,]+)\\s+(?=${FLOOR_START})`, 'gi'), (match, before: string) => (/^(?:và|có|gồm|với|là)$/i.test(before) ? match : `${before}, `))
   );
+}
 
 /** Lấy con số nằm ở đầu hoặc cuối một đoạn: "sinh ngày mười lăm" -> 15. */
 function findNumber(text: string, from: 'start' | 'end'): number | null {
@@ -217,10 +212,6 @@ export function parseSpokenDate(text: string, today = new Date()): DateParts | n
   return year && year >= 10 && toYear(year) ? { day: '', month: '', year: toYear(year) } : null;
 }
 
-/** Máy vừa hỏi riêng "Ngày mấy ạ?", bà con đáp cụt lủn "hai mươi". */
-export const parseDatePart = (text: string, part: 'day' | 'month') =>
-  toPart(findNumber(lower(text).replace(/ngày|mùng|mồng|tháng/g, ' ').replace(/giêng/g, '1').replace(/chạp/g, '12'), 'start'), part === 'day' ? 31 : 12);
-
 /** "sáu mươi lăm phẩy năm mét vuông" -> "65,5", "mười ba mét tư" -> "13,4". Không có số thì trả chuỗi rỗng. */
 export function parseSpokenNumber(text: string): string {
   const spoken = lower(text)
@@ -244,8 +235,6 @@ export const isSkipPhrase = (text: string) =>
 /** Bỏ dấu câu, viết thường, chừa khoảng trắng hai đầu để so từng cụm chữ trọn vẹn. */
 export const comparable = (text: string) => ` ${lower(text).replace(/[.,;:!?()“”"]/g, ' ').replace(/\s+/g, ' ').trim()} `;
 
-export const mentions = (text: string, phrases: string[]) => phrases.some((phrase) => comparable(text).includes(comparable(phrase)));
-
 /** Bà con nói một lựa chọn: lấy mục có cụm chữ dài nhất nghe được. */
 export function matchChoice(text: string, choices: Choice[]): Choice | undefined {
   const spoken = comparable(stripPoliteWords(text));
@@ -267,18 +256,3 @@ export function matchYesNo(text: string): boolean | undefined {
   if (/^ (?:không|chưa|hông|hổng|chẳng|khỏi|thôi|hết) /.test(spoken)) return false;
   return /^ (?:có|rồi|đúng|phải|ừ|vâng|được|còn|biết|nhớ) /.test(spoken) ? true : undefined;
 }
-
-/** Chữ viết tắt, dấu xuyệt, ngày tháng trên màn hình đổi thành chữ cho giọng máy đọc đúng. */
-export const toSpeech = (text: string) =>
-  text
-    .replace(/(\d{2})\/(\d{2})\/(\d{4})/g, (_, day, month, year) => `ngày ${Number(day)} tháng ${Number(month)} năm ${year}`)
-    .replace(/(\d[a-z]?)\/(?=\d)/gi, '$1 xuyệt ')
-    .replace(/\s?m²/g, ' mét vuông')
-    .replace(/(\d) m(?=[\s,.]|$)/g, '$1 mét')
-    .replace(/cấp (IV|III|II)(?![A-Z])/gi, (_, level) => `cấp ${{ iv: 'bốn', iii: 'ba', ii: 'hai' }[level.toLowerCase() as 'iv' | 'iii' | 'ii']}`)
-    .replace(/UBND/g, 'Ủy ban nhân dân')
-    .replace(/TP\.\s?/g, 'thành phố ')
-    .replace(/[“”"()]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ (?=[,.])/g, '')
-    .trim();

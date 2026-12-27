@@ -17,13 +17,13 @@ export function useVoiceChat(typeInstead = 'gõ câu hỏi') {
     setFinalTranscript('');
     setVoiceError(null);
     setIsRecording(true);
-    const listening = listen({ onText: setTranscript });
+    const listening = listen(setTranscript);
     current.current = listening;
-    const { texts, problem } = await listening.done;
+    const { text, problem } = await listening.done;
     if (current.current !== listening) return;
     current.current = null;
     setIsRecording(false);
-    if (texts.length > 0) setFinalTranscript(texts[0]);
+    if (text) setFinalTranscript(text);
     else setVoiceError(problem ? `${MIC_PROBLEMS[problem]} Bà con ${typeInstead} giúp tôi.` : 'Chưa nghe rõ. Bấm micro rồi nói lại gần máy hơn.');
   };
 

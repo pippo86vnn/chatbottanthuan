@@ -51,18 +51,18 @@
   }
 }
 
-/* Sóng âm trên màn hình gọi: lúc nghe thì cao thấp theo giọng bà con (--level do micro đo), lúc trả lời thì tự nhấp nhô */
+/* Sóng âm khi trò chuyện: lúc nghe thì cao thấp theo giọng bà con (--level do micro đo), lúc trả lời thì tự nhấp nhô. Đặt --size để đổi cỡ. */
 .voice-bars {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  height: 6rem;
+  gap: calc(var(--size, 6rem) / 12);
+  height: var(--size, 6rem);
 }
 
 .voice-bars i {
-  width: 0.65rem;
+  width: calc(var(--size, 6rem) / 9);
   height: 100%;
-  border-radius: 0.35rem;
+  border-radius: calc(var(--size, 6rem) / 18);
   background: var(--color-gold);
   transform: scaleY(calc(0.14 + var(--level, 0) * var(--reach, 0.5)));
   transition: transform 100ms linear;

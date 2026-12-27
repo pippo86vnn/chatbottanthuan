@@ -1,6 +1,5 @@
 import { has } from './engine';
-import { addresseeQuestion } from './people';
-import { isKiosk } from '../kiosk';
+import { addresseeQuestion, isScanAsked } from './people';
 import { FormDef, Question, When } from './types';
 
 const hasRepresentative: When = (a) => a['dd-co'] === 'co';
@@ -19,14 +18,14 @@ export const xayDung: FormDef = {
   title: 'Đơn đề nghị cấp giấy phép xây dựng nhà ở riêng lẻ',
   prepare: ['Thẻ căn cước của chủ nhà', 'Sổ hồng hoặc giấy tờ đất', 'Bản vẽ thiết kế, có ghi diện tích, chiều cao từng tầng'],
   groups: [
-    { id: 'chu', title: 'Chủ nhà', heard: ['chủ nhà', 'tôi'] },
-    { id: 'dat', title: 'Thửa đất', heard: ['đất'] },
-    { id: 'nha', title: 'Căn nhà sẽ xây', heard: ['nhà'] },
-    { id: 'tk', title: 'Đơn vị thiết kế', heard: ['thiết kế', 'thẩm tra'] },
+    { id: 'chu', title: 'Chủ nhà' },
+    { id: 'dat', title: 'Thửa đất' },
+    { id: 'nha', title: 'Căn nhà sẽ xây' },
+    { id: 'tk', title: 'Đơn vị thiết kế' },
     { id: 'gui', title: 'Giấy tờ gửi kèm' },
   ],
   questions: [
-    { id: 'chu-quet', group: 'chu', kind: 'scan', label: 'Quét thẻ căn cước', person: 'chu', ask: 'Bà con có thẻ căn cước của chủ nhà ở đây không?', skip: false, isAsked: () => !isKiosk },
+    { id: 'chu-quet', group: 'chu', kind: 'scan', label: 'Quét thẻ căn cước', person: 'chu', ask: 'Bà con có thẻ căn cước của chủ nhà ở đây không?', skip: false, isAsked: isScanAsked('chu') },
     {
       id: 'chu-ten', group: 'chu', kind: 'name', label: 'Tên chủ nhà', ask: 'Họ và tên đầy đủ của chủ nhà là gì?', hint: 'Người đứng tên trên giấy tờ đất.', isRequired: true,
       isAsked: (a) => a['chu-quet'] !== 'xong' || !has(a, 'chu-ten'),
@@ -54,9 +53,9 @@ export const xayDung: FormDef = {
     {
       id: 'nha-cap', group: 'nha', kind: 'choice', label: 'Cấp công trình', ask: 'Căn nhà thuộc công trình cấp mấy?', hint: 'Đơn vị thiết kế ghi trên bản vẽ. Chưa rõ thì để trống, hỏi lại rồi ghi tay.',
       choices: [
-        { value: 'Cấp IV', label: 'Cấp IV', heard: ['cấp tư', 'bốn', '4'], say: 'công trình cấp bốn' },
-        { value: 'Cấp III', label: 'Cấp III', heard: ['ba', '3'], say: 'công trình cấp ba' },
-        { value: 'Cấp II', label: 'Cấp II', heard: ['hai', '2'], say: 'công trình cấp hai' },
+        { value: 'Cấp IV', label: 'Cấp IV', heard: ['cấp tư', 'bốn', '4'] },
+        { value: 'Cấp III', label: 'Cấp III', heard: ['ba', '3'] },
+        { value: 'Cấp II', label: 'Cấp II', heard: ['hai', '2'] },
       ],
       isRequired: true,
     },
@@ -68,7 +67,7 @@ export const xayDung: FormDef = {
     byFloor('nha-tang', 'Số tầng', 'Căn nhà có những tầng nào?', '03 tầng gồm trệt, lầu 1, lầu 2, và tum. Không có tầng hầm.', 'ba tầng gồm trệt, lầu một, lầu hai, không có tầng hầm.'),
     { id: 'nha-cot', group: 'nha', kind: 'text', label: 'Cốt xây dựng (m)', ask: 'Cốt xây dựng là bao nhiêu mét?', hint: 'Độ cao nền nhà ghi trên bản vẽ, ví dụ: +0,20.', maxLength: 20, skip: 'Chưa rõ' },
     { id: 'nha-lui', group: 'nha', kind: 'number', unit: 'm', label: 'Khoảng lùi', ask: 'Nhà lùi vào bao nhiêu mét?', hint: 'Khoảng cách từ ranh đất phía trước tới mặt tiền nhà.', skip: 'Không có' },
-    { id: 'nha-thang', group: 'nha', kind: 'number', unit: 'tháng', label: 'Thời gian hoàn thành', ask: 'Dự kiến xây xong trong mấy tháng?', isRequired: true },
+    { id: 'nha-thang', group: 'nha', kind: 'number', unit: 'tháng', label: 'Thời gian hoàn thành', ask: 'Dự kiến xây xong trong mấy tháng?', hint: 'Ghi số tháng, ví dụ một năm là 12.', isRequired: true },
 
     { id: 'tk-co', group: 'tk', kind: 'choice', label: 'Có đơn vị thiết kế', ask: 'Bản vẽ có đơn vị hoặc kỹ sư thiết kế đứng tên không?', hint: 'Không biết rõ thì chọn Không có, đơn vị thiết kế sẽ ghi tay vào đơn.', skip: false, choices: YES_NO },
     { id: 'tk-ten', group: 'tk', kind: 'text', label: 'Tổ chức, cá nhân thiết kế', ask: 'Đơn vị hoặc kỹ sư thiết kế tên gì?', maxLength: 90, isRequired: true, when: hasDesigner },

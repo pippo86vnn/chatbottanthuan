@@ -10,7 +10,7 @@ import { ContactPage, Footer } from './components/ContactInfo';
 import { Header } from './components/Header';
 import { LoadBoundary } from './components/LoadBoundary';
 import { BottomNav } from './components/Navigation';
-import { TAB_HASH, useHashRoute } from './hooks/useHashRoute';
+import { TAB_HASH, TALK_STEP, useHashRoute } from './hooks/useHashRoute';
 import { clearChecklist } from './lib/checklist';
 import { clearDrafts } from './lib/forms/draft';
 import { isKiosk } from './lib/kiosk';
@@ -51,7 +51,7 @@ const Shell: React.FC = () => {
   const { tab, path } = useHashRoute();
   const chat = useRef<ChatHandle>(null);
   const isAdmin = tab === 'admin';
-  const isFilling = tab === 'forms' && path.length > 1; // đang trả lời từng câu: nhường chỗ cho câu hỏi và bàn phím
+  const isFilling = tab === 'forms' && (path.length > 1 || path[0] === TALK_STEP); // đang trả lời từng câu: nhường chỗ cho câu hỏi và bàn phím
 
   const openChat = (action: (handle: ChatHandle) => void) => {
     if (chat.current) action(chat.current);
