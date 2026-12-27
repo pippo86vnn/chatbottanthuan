@@ -60,8 +60,6 @@ export interface Question {
   isRequired?: boolean;
   /** Mục này có trong trường hợp của bà con hay không */
   when?: When;
-  /** Mục chỉ phải ghi khi chưa có số căn cước (chú thích trên mẫu). Không cần thì ẩn, bà con vẫn thêm được. */
-  isNeeded?: When;
   /** Mục không cần hỏi, chỉ hiện ở trang xem lại để sửa */
   isAsked?: When;
   /** Giá trị ghi sẵn khi bà con chưa trả lời */

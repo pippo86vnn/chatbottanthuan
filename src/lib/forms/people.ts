@@ -1,6 +1,6 @@
 import { isKiosk } from '../kiosk';
 import { dateNumber } from './dates';
-import { has, lacksIdentity } from './engine';
+import { has } from './engine';
 import { Answers, Choice, Question, SKIPPED, When } from './types';
 
 // Phần hỏi về một người (người đi khai, mẹ, cha, bên nữ...) giống nhau ở mọi mẫu hộ tịch.
@@ -51,20 +51,20 @@ interface PersonSpec {
   gender?: 'Nam' | 'Nữ';
   /** Cha mẹ có thể đã mất hoặc không nhớ rõ: mọi mục đều bỏ qua được */
   isRelative?: boolean;
-  /** Mẫu này cần những mục nào của người đó khi chưa có số căn cước */
-  extras: Partial<Record<'gender' | 'residence' | 'ethnicity' | 'nationality', true | When>>;
-  /** Mẫu đòi ghi đủ dù đã có số căn cước */
-  alwaysAskExtras?: boolean;
+  /**
+   * Mẫu này có những mục nào của người đó. Chú thích trên mẫu cho để trống khi đã có số căn cước,
+   * nhưng Trung tâm muốn hỏi đủ: tờ khai còn ô trống thì bà con tưởng máy hỏi sót.
+   */
+  extras: Partial<Record<'gender' | 'ethnicity' | 'nationality' | 'residence', true | When>>;
 }
 
-export function personQuestions({ key, group, who, when, gender, isRelative, extras, alwaysAskExtras }: PersonSpec): Question[] {
+export function personQuestions({ key, group, who, when, gender, isRelative, extras }: PersonSpec): Question[] {
   const id = (name: string) => `${key}-${name}`;
   const isSelf = who === 'Bà con';
   const of = `của ${who.toLocaleLowerCase('vi')}`;
   const both = (first?: When, second?: true | When): When => (a) => (!first || first(a)) && (typeof second !== 'function' || second(a));
   // Quét thẻ xong thì những mục đọc được từ thẻ không cần hỏi nữa
   const isAsked = (name: string): When => (a) => a[id('quet')] !== 'xong' || !(id(name) in a);
-  const isNeeded: When | undefined = alwaysAskExtras ? undefined : (a) => lacksIdentity(a, key);
   const skip = isRelative ? 'Không nhớ' : undefined;
 
   const questions: Question[] = [
@@ -107,16 +107,19 @@ export function personQuestions({ key, group, who, when, gender, isRelative, ext
 
   const extraQuestions: Record<keyof PersonSpec['extras'], Question> = {
     gender: { id: id('gioi-tinh'), group, kind: 'choice', label: 'Giới tính', choices: GENDERS, ask: `${who} là nam hay nữ?`, isRequired: true, isAsked: isAsked('gioi-tinh') },
+    ethnicity: {
+      ...ETHNICITY, id: id('dan-toc'), group, ask: `${who} là người dân tộc nào?`, isRequired: !isRelative, skip,
+      say: extras.nationality && `${who} là người dân tộc nào, quốc tịch nước nào?`,
+    },
+    nationality: { ...NATIONALITY, id: id('quoc-tich'), group, ask: `${who} có quốc tịch nào?`, isRequired: !isRelative, skip },
     residence: {
       id: id('cu-tru'), group, kind: 'text', label: 'Nơi cư trú', isPlace: true, isAddress: true, maxLength: 130, isRequired: !isRelative, skip,
       ask: `${who} đang cư trú ở đâu?`, hint: 'Ghi nơi đăng ký thường trú, không có thì ghi nơi tạm trú.',
       say: `${who} đang cư trú ở đâu? Bà con nói số nhà, đường, phường và tỉnh, thành phố.`,
     },
-    ethnicity: { ...ETHNICITY, id: id('dan-toc'), group, ask: `${who} là người dân tộc nào?`, isRequired: !isRelative, skip },
-    nationality: { ...NATIONALITY, id: id('quoc-tich'), group, ask: `${who} có quốc tịch nào?`, isRequired: !isRelative, skip },
   };
   for (const [name, question] of Object.entries(extraQuestions) as [keyof PersonSpec['extras'], Question][]) {
-    if (extras[name]) questions.push({ ...question, when: both(when, extras[name]), isNeeded });
+    if (extras[name]) questions.push({ ...question, when: both(when, extras[name]) });
   }
   return questions;
 }

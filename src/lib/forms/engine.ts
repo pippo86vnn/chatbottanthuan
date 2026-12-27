@@ -1,4 +1,4 @@
-import { dateProblem, isFullDate, joinDate } from './dates';
+import { dateProblem, joinDate } from './dates';
 import { tidyPlace } from './places';
 import { capitalizeFirst, cleanText, isSkipPhrase, matchChoice, matchYesNo, parseSpokenDate, parseSpokenNumber, shorten, stripPoliteWords, tidyCode, tidyFloors, tidyName, tidyText } from './speech';
 import { Answers, FormDef, Question, SKIPPED } from './types';
@@ -9,15 +9,8 @@ export const RESULT_STEP = 'xong';
 
 export const has = (answers: Answers, id: string) => Boolean(answers[id]) && answers[id] !== SKIPPED;
 
-const isRelevant = (question: Question, answers: Answers) => !question.when || question.when(answers);
-
 /** Mục có trên tờ khai trong trường hợp của bà con. */
-export const applies = (question: Question, answers: Answers) =>
-  isRelevant(question, answers) && (!question.isNeeded || question.isNeeded(answers));
-
-/** Mục không bắt buộc vì đã có số căn cước, bà con muốn thì ghi thêm. */
-export const isExtra = (question: Question, answers: Answers) =>
-  isRelevant(question, answers) && question.isNeeded !== undefined && !question.isNeeded(answers);
+export const applies = (question: Question, answers: Answers) => !question.when || question.when(answers);
 
 export const askedQuestions = (form: FormDef, answers: Answers) =>
   form.questions.filter((question) => applies(question, answers) && (!question.isAsked || question.isAsked(answers)));
@@ -63,7 +56,6 @@ export const summaryOf = (form: FormDef, answers: Answers) =>
           const value = valueOf(question, answers);
           return { question, value: displayValue(question, value), written: writtenValue(question, value) };
         }),
-      extras: form.questions.filter((question) => question.group === group.id && isExtra(question, answers)),
     }))
     .filter((section) => section.sameAs || section.rows.length > 0);
 
@@ -142,6 +134,8 @@ export function readAnswer(question: Question, raw: string): { value: string } |
       const number = parseSpokenNumber(text);
       return number ? { value: number } : { problem: 'Mục này chỉ ghi số, ví dụ 65 hoặc 65,5.' };
     }
+    case 'choice': // tự ghi "phường Tân Thuận" thì chỉ lấy tên, chữ "phường" mẫu đã in sẵn
+      return { value: (question.drop && text.replace(question.drop, '')) || text };
     default:
       return { value: text };
   }
@@ -181,6 +175,11 @@ export function readSpeech(question: Question, spoken: string): string | null {
   return tidyFreeText(question, spoken) || null;
 }
 
-/** Mẫu hộ tịch chỉ bắt buộc ghi nơi cư trú, dân tộc, quốc tịch khi thiếu số căn cước hoặc thiếu ngày sinh đầy đủ. */
-export const lacksIdentity = (answers: Answers, person: string) =>
-  !has(answers, `${person}-so`) || !isFullDate(answers[`${person}-ngay-sinh`] ?? '') || answers[`${person}-ghi-them`] === 'co';
+const isResidence = (id: string) => id.endsWith('-cu-tru');
+
+/** Nơi cư trú ghi gần nhất của người khác trên tờ khai: vợ chồng, cha mẹ và con thường ở chung nhà, khỏi đọc lại cả địa chỉ. */
+export function sharedResidence(question: Question, answers: Answers): string | undefined {
+  if (!isResidence(question.id)) return undefined;
+  const written = Object.keys(answers).filter((id) => isResidence(id) && id !== question.id && has(answers, id));
+  return answers[written[written.length - 1]];
+}

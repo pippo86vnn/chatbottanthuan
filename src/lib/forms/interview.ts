@@ -1,6 +1,6 @@
 import { FORM_LIST } from '.';
 import { FORMS } from './definitions';
-import { applies, askedQuestions, askText, isTypedOnly, missingQuestions, readAnswer, talkingPoint, tidyFreeText } from './engine';
+import { applies, askedQuestions, askText, isTypedOnly, missingQuestions, readAnswer, sharedResidence, talkingPoint, tidyFreeText } from './engine';
 import { askMissingPlace } from './places';
 import { cleanText, comparable, isSkipPhrase, matchChoice, parseSpokenDate, tidyName } from './speech';
 import { Answers, FormDef, Question, SKIPPED } from './types';
@@ -13,6 +13,8 @@ import { TRUNG_TAM } from '../trungTam';
 // Không dùng micro, loa hay mạng nên thử được cả cuộc trò chuyện bằng Node.
 
 export const SKIP_WORD = 'BO_QUA';
+/** Trợ lý ghi chữ này khi bà con nói "ở chung nhà", "cùng địa chỉ với mẹ" */
+export const SAME_PLACE_WORD = 'CUNG_DIA_CHI';
 
 interface InterviewOptions {
   read: (formId: string) => Answers;
@@ -39,18 +41,25 @@ interface Item {
 const MAX_FAILURES = 3;
 /** Các kiểu trợ lý ghi thay cho BO_QUA */
 const LEAVES_BLANK = /^(?:bo_qua|không|không ghi|trống|n\/a|-+)$/i;
+/** Trợ lý ghi nguyên lời bà con thay cho CUNG_DIA_CHI. "Chung cư Ngọc Lan" là địa chỉ thật. */
+const SAME_PLACE = /^(?:cung_dia_chi$|(?:(?:cũng|vẫn|đều|ở|sống)\s+)*(?:(?:cùng|như|giống)\s|chung (?!cư)|(?:địa chỉ|nhà|chỗ) (?:đó|này|trên)))/i;
 const NO_FORM = { loi: 'Chưa chọn tờ khai. Hỏi bà con cần làm thủ tục gì, xác nhận lại, rồi gọi chon_to_khai.' };
 const isSame = (a: string, b: string) => comparable(a) === comparable(b);
 /** Các câu sau phụ thuộc vào câu này nên không bỏ qua được */
 const mustAnswer = ({ skip }: Question) => skip === false;
 
 /** Đổi nội dung trợ lý gửi về dạng ghi được lên tờ khai; chưa ghi được thì nói lý do để trợ lý hỏi lại. note: điều phải nói thêm cho bà con. */
-export function readItem(question: Question, raw: string, answers: Answers): { value: string; note?: string } | { problem: string } {
+export function readItem(question: Question, raw: string, answers: Answers): { value: string; note?: string; isCopied?: boolean } | { problem: string } {
   const { choices = [], kind, other } = question;
   const text = cleanText(raw);
   if (!applies(question, answers)) return { problem: 'Trường hợp của bà con không cần mục này.' };
   if (isTypedOnly(question)) return { problem: 'Mục này bà con tự bấm trên màn hình, không ghi theo lời nói.' };
   if (!text) return { problem: `Chưa có nội dung. Bà con muốn bỏ qua thì ghi ${SKIP_WORD}.` };
+
+  if (question.isAddress && SAME_PLACE.test(text)) {
+    const place = sharedResidence(question, answers);
+    return place ? { value: place, isCopied: true } : { problem: 'Chưa có địa chỉ nào ghi trước đó. Hỏi bà con số nhà, đường, phường và tỉnh, thành phố.' };
+  }
 
   const heard = choices.map((choice) => ({ choice, names: [choice.value, choice.label, ...(choice.heard ?? []), ...(choice.heardAlone ?? [])] }));
   const choice = heard.find(({ names }) => names.some((name) => isSame(name, text)))?.choice ?? (other ? undefined : matchChoice(text, choices));
@@ -252,7 +261,9 @@ export class Interview {
         continue;
       }
       this.options.save(form.id, { [question.id]: result.value });
-      this.spoken.add(this.key(question));
+      // Địa chỉ chép lại có thể là do bà con tự gõ, trợ lý không được biết
+      if (result.isCopied) this.spoken.delete(this.key(question));
+      else this.spoken.add(this.key(question));
       this.failures.delete(question.id);
       written.push(question);
       if (result.note) notes.push(result.note);
@@ -352,6 +363,7 @@ export class Interview {
       ...(next.clarify && { chua_ro_thi_hoi: next.clarify }),
       ...(isTypedOnly(next) && { tren_man_hinh: true }),
       ...(mustAnswer(next) && { phai_tra_loi: true }),
+      ...(sharedResidence(next, this.answers) && { o_cung_nha_voi_nguoi_da_ghi: `ghi ${SAME_PLACE_WORD}` }),
     };
     if (isTypedOnly(next)) {
       return { dang_dien: title, cau_ke_tiep: question, ...todo('Mời bà con tự bấm cau_ke_tiep trên màn hình, đừng đọc thành tiếng. Nói xong thì dừng, chờ tin HỆ THỐNG.') };

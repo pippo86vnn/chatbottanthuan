@@ -46,7 +46,9 @@ export const xayDung: FormDef = {
     { id: 'dat-duong', group: 'dat', kind: 'text', label: 'Đường, phố', ask: 'Thửa đất ở đường nào?', hint: 'Ví dụ: Huỳnh Tấn Phát.', isProperName: true, drop: /^(?:ở\s+)?(?:đường|phố)\s+/i, maxLength: 50, isRequired: true },
     {
       id: 'dat-phuong', group: 'dat', kind: 'choice', label: 'Phường, xã', ask: 'Thửa đất thuộc phường nào?', isRequired: true,
-      choices: [{ value: 'Tân Thuận', label: 'Phường Tân Thuận', heard: ['tân thuận'] }], other: 'Phường, xã khác', isProperName: true, drop: /^(?:(?:ở|thuộc)\s+)?(?:phường|xã)\s+/i,
+      choices: [{ value: 'Tân Thuận', label: 'Phường Tân Thuận', heard: ['tân thuận'] }], other: 'Phường, xã khác', isProperName: true,
+      // Tỉnh, thành phố có dòng riêng: giữ lại ở đây thì tờ khai in hai lần
+      drop: /^(?:(?:ở|thuộc)\s+)?(?:phường|xã)\s+|\s*,.*$|\s+(?:thành phố|tp|tỉnh)[.\s].*$/gi,
     },
     { id: 'dat-tinh', group: 'dat', kind: 'text', label: 'Tỉnh, thành phố', ask: 'Thửa đất thuộc tỉnh, thành phố nào?', maxLength: 40, isAsked: () => false, fallback: () => 'Hồ Chí Minh' },
 

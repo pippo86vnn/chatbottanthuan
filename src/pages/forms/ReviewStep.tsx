@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { FileCheck, Trash2 } from 'lucide-react';
 import { buttonDanger, buttonPrimary, buttonSecondary, Dialog } from '../../components/ui';
-import { clearAnswers, saveAnswers, useAnswers } from '../../lib/forms/draft';
-import { askedQuestions, nextStep, RESULT_STEP } from '../../lib/forms/engine';
+import { clearAnswers, useAnswers } from '../../lib/forms/draft';
+import { askedQuestions, RESULT_STEP } from '../../lib/forms/engine';
 import { FormDef } from '../../lib/forms/types';
 import { FormSheet } from './FormSheet';
 import { goToStep, StepBar, StepLink } from './steps';
@@ -46,12 +46,7 @@ export const ReviewStep: React.FC<{ form: FormDef }> = ({ form }) => {
       <div className="max-w-2xl mx-auto px-4 pt-5 pb-8 lg:pt-10">
         <h1 className="text-2xl sm:text-3xl font-bold leading-tight">Bà con xem lại giúp tôi</h1>
         <p className="mt-1.5 mb-6 text-ink-soft">Đọc kỹ từng chữ, từng dấu trong họ tên. Chỗ nào chưa đúng thì bấm Sửa.</p>
-        <FormSheet
-          form={form}
-          answers={answers}
-          onEdit={(question) => goToStep(form.id, question.id)}
-          onWriteMore={(changes) => goToStep(form.id, nextStep(form, saveAnswers(form.id, changes)))}
-        />
+        <FormSheet form={form} answers={answers} onEdit={(question) => goToStep(form.id, question.id)} />
         <div className="mt-8 space-y-3">
           <StepLink formId={form.id} step={RESULT_STEP} className={`${buttonPrimary} w-full min-h-14 text-lg`}>
             <FileCheck className="w-6 h-6 shrink-0" aria-hidden="true" /> Đúng hết rồi, tạo tờ khai

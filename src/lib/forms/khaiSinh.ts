@@ -71,7 +71,7 @@ export const khaiSinh: FormDef = {
     { id: 'be-ten', group: 'be', kind: 'name', label: 'Họ và tên', ask: 'Em bé tên gì?', say: 'Em bé tên gì? Bà con nói đủ họ và tên.', hint: 'Ghi đủ họ, chữ đệm và tên.', isRequired: true },
     { id: 'be-ngay-sinh', group: 'be', kind: 'date', label: 'Ngày sinh', ask: 'Em bé sinh ngày nào?', isRequired: true },
     { id: 'be-gioi-tinh', group: 'be', kind: 'choice', label: 'Giới tính', ask: 'Em bé là trai hay gái?', isRequired: true, choices: GENDERS.map((item) => ({ ...item, label: item.value === 'Nam' ? 'Trai (Nam)' : 'Gái (Nữ)' })) },
-    { ...ETHNICITY, id: 'be-dan-toc', group: 'be', ask: 'Em bé theo dân tộc nào?', hint: 'Theo dân tộc của cha hoặc mẹ.', isRequired: true },
+    { ...ETHNICITY, id: 'be-dan-toc', group: 'be', ask: 'Em bé theo dân tộc nào?', say: 'Em bé theo dân tộc nào, quốc tịch nước nào?', hint: 'Theo dân tộc của cha hoặc mẹ.', isRequired: true },
     { ...NATIONALITY, id: 'be-quoc-tich', group: 'be', ask: 'Em bé có quốc tịch nào?', isRequired: true },
     {
       id: 'be-noi-sinh', group: 'be', kind: 'text', label: 'Nơi sinh', ask: 'Em bé sinh ở đâu?', isPlace: true, isAddress: true, isRequired: true, maxLength: 140,
@@ -149,7 +149,7 @@ export const khaiSinhLai: FormDef = {
       isAsked: (a) => !(isRelation('Bản thân')(a) && has(a, 'nyc-gioi-tinh')),
       fallback: (a) => (isRelation('Bản thân')(a) && has(a, 'nyc-gioi-tinh') ? a['nyc-gioi-tinh'] : ''),
     },
-    { ...ETHNICITY, id: 'be-dan-toc', group: 'be', ask: (a) => `${subject(a)} là người dân tộc nào?`, isRequired: true },
+    { ...ETHNICITY, id: 'be-dan-toc', group: 'be', ask: (a) => `${subject(a)} là người dân tộc nào?`, say: (a) => `${subject(a)} là người dân tộc nào, quốc tịch nước nào?`, isRequired: true },
     { ...NATIONALITY, id: 'be-quoc-tich', group: 'be', ask: (a) => `${subject(a)} có quốc tịch nào?`, isRequired: true },
     {
       id: 'be-noi-sinh', group: 'be', kind: 'text', label: 'Nơi sinh', ask: (a) => `${subject(a)} sinh ở đâu?`, isPlace: true, isRequired: true, maxLength: 110,

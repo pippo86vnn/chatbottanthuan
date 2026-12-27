@@ -180,7 +180,7 @@ export function drawConstructionForm(doc: PDFDocument, fonts: Fonts, v: Answers)
   if (v['gui-3']) w.paragraph(['3 - ', field('gui-3', 380)]);
   w.gap(10);
   const right = { left: 262, right: 552 };
-  w.centered('…….., ngày ….. tháng ….. năm …….', 'regular', right);
+  w.centered('Phường Tân Thuận, ngày ….. tháng ….. năm …….', 'regular', right);
   w.centered('NGƯỜI LÀM ĐƠN/ĐẠI DIỆN CHỦ ĐẦU TƯ', 'bold', right);
   w.centered('(Ký, ghi rõ họ và tên, đóng dấu (nếu có))', 'italic', right);
   w.gap(66);

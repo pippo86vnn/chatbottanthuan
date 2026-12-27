@@ -118,7 +118,7 @@ export const xacNhanHonNhan: FormDef = {
       other: 'Việc khác, ví dụ: Bổ sung hồ sơ xin việc', drop: /^(?:(?:tôi|con|cần|xin|làm|dùng)\s+)*(?:để|là)\s+/i,
     },
     ...personQuestions({
-      key: 'kh', group: 'md', who: 'Vợ hoặc chồng sắp cưới', when: forMarriage, alwaysAskExtras: true,
+      key: 'kh', group: 'md', who: 'Vợ hoặc chồng sắp cưới', when: forMarriage,
       extras: { gender: true, residence: true, nationality: true },
     }),
     {

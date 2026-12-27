@@ -186,7 +186,7 @@ const TalkSheet: React.FC<TalkSheetProps> = ({ form, answers, talk, onEdit, scan
             : 'Đọc kỹ từng chữ, từng dấu trong họ tên. Chỗ nào chưa đúng thì nói cho tôi sửa, hoặc bấm Sửa.'}
         </p>
 
-        <FormSheet form={form} answers={answers} isPartial={Boolean(current)} newest={newest.ids} onEdit={onEdit} onWriteMore={talk.writeMore} />
+        <FormSheet form={form} answers={answers} isPartial={Boolean(current)} newest={newest.ids} onEdit={onEdit} />
 
         {current ? (
           <section key={current.id} ref={asking} aria-labelledby={labelId} className="mt-5 p-4 sm:p-5 rounded-xl border-2 border-admin-500 bg-admin-50">

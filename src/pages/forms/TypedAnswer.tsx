@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Mic, Square, TriangleAlert } from 'lucide-react';
 import { buttonPrimary, buttonSecondary } from '../../components/ui';
 import { useVoiceChat } from '../../hooks/useVoiceChat';
-import { cardWarningFor, isTypedOnly, readAnswer, readSpeech, valueOf } from '../../lib/forms/engine';
+import { cardWarningFor, isTypedOnly, readAnswer, readSpeech, sharedResidence, valueOf } from '../../lib/forms/engine';
 import { Answers, Question, SKIPPED } from '../../lib/forms/types';
 import { stopSpeaking } from '../../lib/speaker';
 import { AnswerInput } from './AnswerInput';
@@ -60,6 +60,7 @@ export const TypedAnswer: React.FC<TypedAnswerProps> = ({ question, answers, lab
 
   const notice = problem ?? voiceError;
   const warning = cardWarningFor(question, value, answers);
+  const samePlace = value === '' ? sharedResidence(question, answers) : undefined;
   const needsSubmit = question.kind !== 'choice' || value !== '' || isOther; // bấm chọn là xong, không cần nút Tiếp tục
 
   return (
@@ -94,6 +95,13 @@ export const TypedAnswer: React.FC<TypedAnswerProps> = ({ question, answers, lab
         labelledBy={labelId}
         describedBy={`${labelId}-goi-y`}
       />
+
+      {samePlace && !isRecording && (
+        <button type="button" onClick={() => onSave(samePlace)} className="w-full min-h-14 px-4 py-2.5 rounded-xl border-2 border-dashed border-admin-500 bg-white text-left hover:bg-admin-50">
+          <span className="block text-lg font-semibold">Ở cùng địa chỉ đã ghi</span>
+          <span className="block text-ink-soft wrap-anywhere">{samePlace}</span>
+        </button>
+      )}
 
       {isRecording && (
         <p role="status" data-busy className="px-4 py-3 rounded-xl bg-paper text-lg">

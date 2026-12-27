@@ -4,7 +4,6 @@ import { card, sectionTitle } from '../../components/ui';
 import { cardWarningFor, missingQuestions, summaryOf } from '../../lib/forms/engine';
 import { Answers, FormDef, Question } from '../../lib/forms/types';
 
-const personOf = (question: Question) => question.id.split('-')[0];
 /** Mã phần tử của một dòng, để cuộn tới chỗ vừa ghi */
 export const rowId = (questionId: string) => `muc-${questionId}`;
 
@@ -16,15 +15,13 @@ interface FormSheetProps {
   /** Các mục vừa ghi xong, tô nền cho dễ thấy */
   newest?: string[];
   onEdit: (question: Question) => void;
-  /** Bà con muốn ghi thêm mục không bắt buộc của một người */
-  onWriteMore: (changes: Answers) => void;
 }
 
 /** Tờ khai theo từng phần, mỗi mục một dòng, bấm vào là sửa. Dùng ở trang xem lại và trong lúc trò chuyện. */
-export const FormSheet: React.FC<FormSheetProps> = ({ form, answers, isPartial, newest = [], onEdit, onWriteMore }) => {
+export const FormSheet: React.FC<FormSheetProps> = ({ form, answers, isPartial, newest = [], onEdit }) => {
   const missing = isPartial ? [] : missingQuestions(form, answers);
   const titleOf = (question: Question) => form.groups.find((group) => group.id === question.group)!.title;
-  const sections = summaryOf(form, answers).map((section) => (isPartial ? { ...section, rows: section.rows.filter(({ question }) => question.id in answers), extras: [] } : section));
+  const sections = summaryOf(form, answers).map((section) => (isPartial ? { ...section, rows: section.rows.filter(({ question }) => question.id in answers) } : section));
 
   return (
     <>
@@ -47,7 +44,7 @@ export const FormSheet: React.FC<FormSheetProps> = ({ form, answers, isPartial, 
       )}
 
       <div className={isPartial ? 'space-y-5' : 'space-y-8'}>
-        {sections.filter(({ rows }) => !isPartial || rows.length > 0).map(({ group, sameAs, rows, extras }) => (
+        {sections.filter(({ rows }) => !isPartial || rows.length > 0).map(({ group, sameAs, rows }) => (
           <section key={group.id}>
             <h2 className={sectionTitle}>{group.title}</h2>
             {sameAs && <p className="text-ink-soft">Lấy theo phần “{sameAs}”.</p>}
@@ -73,14 +70,6 @@ export const FormSheet: React.FC<FormSheetProps> = ({ form, answers, isPartial, 
                   );
                 })}
               </ul>
-            )}
-            {extras.length > 0 && (
-              <p className="mt-2 text-ink-soft">
-                Đã có số căn cước nên không cần ghi {extras.map((question) => question.label.toLocaleLowerCase('vi')).join(', ')}.{' '}
-                <button type="button" onClick={() => onWriteMore({ [`${personOf(extras[0])}-ghi-them`]: 'co' })} className="min-h-11 font-medium text-admin-700 underline underline-offset-4">
-                  Vẫn ghi thêm
-                </button>
-              </p>
             )}
           </section>
         ))}

@@ -22,6 +22,9 @@ const SIGNED_AT = 'phường Tân Thuận';
 const upper = (text?: string) => text?.toLocaleUpperCase('vi');
 const shortAgency = (text?: string) => text?.replace(/ủy ban nhân dân|uỷ ban nhân dân/gi, 'UBND');
 
+/** Dòng giấy tờ của cha, mẹ trên mẫu chỉ có một dòng: viết đủ thì chữ còn cỡ 8, khó đọc. */
+const shortIdentity = (text: string) => text.replace('Căn cước công dân', 'CCCD').replace('Cục Cảnh sát', 'Cục CS');
+
 const personOf = (v: Answers, key: string) => ({
   name: upper(v[`${key}-ten`]),
   birthday: v[`${key}-ngay-sinh`],
@@ -45,7 +48,7 @@ function writeParent(sheet: PdfSheet, v: Answers, key: string, lines: Record<'na
   sheet.write([lines.ethnicity], parent.ethnicity);
   sheet.write([lines.nationality], parent.nationality);
   sheet.write(lines.residence, parent.residence);
-  sheet.write([lines.identity], parent.identity);
+  sheet.write([lines.identity], shortIdentity(parent.identity));
 }
 
 const SHEETS: Record<string, (sheet: PdfSheet, v: Answers) => void> = {

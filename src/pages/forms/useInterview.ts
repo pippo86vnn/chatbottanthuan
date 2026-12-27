@@ -122,11 +122,6 @@ export function useInterview(formId?: string) {
       save(interview.form!.id, changes);
       carryOn(interview.wroteOnScreen(question));
     },
-    /** Bà con muốn ghi thêm mục không bắt buộc */
-    writeMore: (changes: Changes) => {
-      save(interview.form!.id, changes);
-      carryOn(interview.resumeAsking());
-    },
     /** Bà con mở ô để gõ: trợ lý ngừng nói */
     hush: () => session.current?.hush(),
     /** Đóng ô mà không ghi gì: hỏi lại câu đang dở */
