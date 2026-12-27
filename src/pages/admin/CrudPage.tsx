@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Eye, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { buttonDanger, buttonPrimary, buttonSecondary, card, Dialog, iconButton } from '../../components/ui';
 import { clearCaches } from '../../lib/procedureData';
 import { containsQuery } from '../../lib/procedures';
 import { supabase } from '../../lib/supabase';
 import { inputClass, LoadState, Notice, PageHeader, SearchInput } from './adminUi';
 import { explainError } from './explainError';
+import { useRole } from './role';
 
 // Khung chung cho các trang quản lý nội dung: danh sách, tìm kiếm, thêm, sửa, xóa.
+// Lãnh đạo chỉ xem; cán bộ nội dung thêm và sửa; chỉ quản trị viên xóa (xem role.ts).
 // Mỗi trang (Thủ tục, Biểu mẫu, Video, Câu hỏi, Thông báo) chỉ khai báo phần riêng của mình.
 
 export interface Row {
@@ -63,6 +65,7 @@ interface CrudPageProps<T extends Row, V extends object> {
 
 export function CrudPage<T extends Row, V extends object>(props: CrudPageProps<T, V>) {
   const { table, columns = '*', noun, belongs, sort, nameOf, searchText, renderRow, group, flag } = props;
+  const { canEdit, isAdmin } = useRole();
   const [rows, setRows] = useState<T[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -111,9 +114,11 @@ export function CrudPage<T extends Row, V extends object>(props: CrudPageProps<T
   return (
     <>
       <PageHeader title={props.title} description={props.description}>
-        <button type="button" onClick={() => setEditing({ row: null })} className={buttonPrimary}>
-          <Plus className="w-5 h-5" aria-hidden="true" /> Thêm {noun}
-        </button>
+        {canEdit && (
+          <button type="button" onClick={() => setEditing({ row: null })} className={buttonPrimary}>
+            <Plus className="w-5 h-5" aria-hidden="true" /> Thêm {noun}
+          </button>
+        )}
       </PageHeader>
 
       {message && <Notice kind="success" className="mb-4">{message}</Notice>}
@@ -145,12 +150,14 @@ export function CrudPage<T extends Row, V extends object>(props: CrudPageProps<T
           {visible.map((row) => (
             <li key={row.id} className="flex items-start gap-1 pl-4 pr-2 py-2.5">
               <div className="flex-1 min-w-0 py-1.5">{renderRow(row, rows)}</div>
-              <button type="button" onClick={() => setEditing({ row })} aria-label={`Sửa ${nameOf(row)}`} title="Sửa" className={iconButton}>
-                <Pencil className="w-5 h-5" aria-hidden="true" />
+              <button type="button" onClick={() => setEditing({ row })} aria-label={`${canEdit ? 'Sửa' : 'Xem'} ${nameOf(row)}`} title={canEdit ? 'Sửa' : 'Xem'} className={iconButton}>
+                {canEdit ? <Pencil className="w-5 h-5" aria-hidden="true" /> : <Eye className="w-5 h-5" aria-hidden="true" />}
               </button>
-              <button type="button" onClick={() => setDeleting(row)} aria-label={`Xóa ${nameOf(row)}`} title="Xóa" className={`${iconButton} text-alert hover:bg-red-50`}>
-                <Trash2 className="w-5 h-5" aria-hidden="true" />
-              </button>
+              {isAdmin && (
+                <button type="button" onClick={() => setDeleting(row)} aria-label={`Xóa ${nameOf(row)}`} title="Xóa" className={`${iconButton} text-alert hover:bg-red-50`}>
+                  <Trash2 className="w-5 h-5" aria-hidden="true" />
+                </button>
+              )}
             </li>
           ))}
         </ul>
@@ -171,6 +178,7 @@ interface EditDialogProps<T extends Row, V extends object> {
 }
 
 function EditDialog<T extends Row, V extends object>({ page, rows, row, onClose, onSaved }: EditDialogProps<T, V>) {
+  const { canEdit } = useRole();
   const [initial] = useState<V>(() => (row ? page.toValues(row) : page.emptyValues));
   const [values, setValues] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -208,18 +216,20 @@ function EditDialog<T extends Row, V extends object>({ page, rows, row, onClose,
   };
 
   return (
-    <Dialog title={row ? `Sửa ${page.noun}` : `Thêm ${page.noun}`} onClose={onClose} width={page.dialogWidth ?? 'max-w-2xl'} confirmClose={confirmClose}>
+    <Dialog title={!canEdit ? `Xem ${page.noun}` : row ? `Sửa ${page.noun}` : `Thêm ${page.noun}`} onClose={onClose} width={page.dialogWidth ?? 'max-w-2xl'} confirmClose={confirmClose}>
       <form onSubmit={submit} noValidate>
-        {page.renderFields(values, change, rows, row)}
+        <fieldset disabled={!canEdit}>{page.renderFields(values, change, rows, row)}</fieldset>
 
         <div className="sticky bottom-0 -mx-5 -mb-5 mt-6 px-5 py-3 bg-white border-t border-line">
           {error && <Notice kind="error" className="mb-3">{error}</Notice>}
           <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={isSaving} className={buttonPrimary}>
-              {isSaving && <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />}
-              {isSaving ? 'Đang lưu…' : `Lưu ${page.noun}`}
-            </button>
-            <button type="button" onClick={() => confirmClose() && onClose()} className={buttonSecondary}>Hủy</button>
+            {canEdit && (
+              <button type="submit" disabled={isSaving} className={buttonPrimary}>
+                {isSaving && <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />}
+                {isSaving ? 'Đang lưu…' : `Lưu ${page.noun}`}
+              </button>
+            )}
+            <button type="button" onClick={() => confirmClose() && onClose()} className={buttonSecondary}>{canEdit ? 'Hủy' : 'Đóng'}</button>
           </div>
         </div>
       </form>

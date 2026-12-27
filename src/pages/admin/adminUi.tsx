@@ -3,7 +3,7 @@ import { CircleAlert, CircleCheck, Loader2, Search } from 'lucide-react';
 import { buttonSecondary } from '../../components/ui';
 
 export const inputClass =
-  'block w-full min-h-11 px-3 py-2 rounded-lg border border-gray-300 bg-white text-base placeholder:text-gray-500 focus:outline-none focus:border-admin-700 focus:ring-3 focus:ring-admin-100';
+  'block w-full min-h-11 px-3 py-2 rounded-lg border border-gray-300 bg-white text-base placeholder:text-gray-500 focus:outline-none focus:border-admin-700 focus:ring-3 focus:ring-admin-100 disabled:bg-paper disabled:text-ink disabled:opacity-100';
 
 /** Nhãn nhỏ đánh dấu mục cần cán bộ xử lý */
 export const warningTag = 'inline-flex items-center rounded-md border border-gold bg-gold/15 px-2 py-0.5 text-sm text-ink';

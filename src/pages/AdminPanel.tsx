@@ -8,6 +8,7 @@ import { TRUNG_TAM } from '../lib/trungTam';
 import { AdminLayout } from './admin/AdminLayout';
 import { Field, inputClass, LoadState, Notice } from './admin/adminUi';
 import { explainError } from './admin/explainError';
+import { AdminRole, isAdminRole, RoleContext } from './admin/role';
 
 function explainLoginError(error: AuthError): string {
   if (error.code === 'invalid_credentials' || /invalid login credentials/i.test(error.message)) return 'Email hoặc mật khẩu chưa đúng.';
@@ -72,11 +73,12 @@ const LoginForm: React.FC<{ problem: string | null; onSubmit: () => void }> = ({
   );
 };
 
-// Đăng nhập được chưa đủ: tài khoản phải có trong bảng quan_tri_vien (hàm la_quan_tri_vien trên Supabase).
+// Đăng nhập được chưa đủ: tài khoản phải có vai trò trong bảng quan_tri_vien (hàm vai_tro_quan_tri trên Supabase).
 // Đây chỉ là kiểm tra giao diện; quyền ghi dữ liệu thật sự do RLS trên Supabase quyết định
-// (xem supabase/migrations/20261206_phan_quyen_quan_tri.sql).
+// (xem hai file trong supabase/migrations).
 export const AdminPanel: React.FC<{ path: string[] }> = ({ path }) => {
   const [access, setAccess] = useState<'checking' | 'signedOut' | 'failed' | 'granted'>('checking');
+  const [role, setRole] = useState<AdminRole>('lanh_dao');
   const [problem, setProblem] = useState<string | null>(null);
   const grantedUserId = useRef<string | null>(null);
 
@@ -89,9 +91,10 @@ export const AdminPanel: React.FC<{ path: string[] }> = ({ path }) => {
     // Supabase báo lại phiên cũ mỗi khi làm mới vé hoặc quay lại tab: không kiểm tra lại, khỏi mất form đang nhập
     if (grantedUserId.current === session.user.id) return;
 
-    const { data, error, status } = await supabase.rpc('la_quan_tri_vien');
-    if (data === true) {
+    const { data, error, status } = await supabase.rpc('vai_tro_quan_tri');
+    if (isAdminRole(data)) {
       grantedUserId.current = session.user.id;
+      setRole(data);
       setProblem(null);
       setAccess('granted');
       return;
@@ -105,8 +108,8 @@ export const AdminPanel: React.FC<{ path: string[] }> = ({ path }) => {
     }
     setProblem(
       !error
-        ? 'Tài khoản này không có quyền quản trị.'
-        : error.code === 'PGRST202' // chưa có hàm la_quan_tri_vien
+        ? 'Tài khoản này chưa được cấp vai trò. Nhờ quản trị viên chọn vai trò trong mục Tài khoản.'
+        : error.code === 'PGRST202' // chưa có hàm vai_tro_quan_tri
           ? 'Chưa cài phân quyền quản trị. Kỹ thuật viên cần chạy file phân quyền trong thư mục supabase/migrations.'
           : explainError(error)
     );
@@ -132,5 +135,9 @@ export const AdminPanel: React.FC<{ path: string[] }> = ({ path }) => {
   if (access === 'signedOut') return <LoginForm problem={problem} onSubmit={() => setProblem(null)} />;
   if (access === 'failed') return <div className="p-4 lg:p-8"><LoadState error={problem} onRetry={checkAgain} /></div>;
   // Chỉ thoát trên máy này; các cán bộ khác dùng chung tài khoản không bị đăng xuất theo
-  return <AdminLayout path={path} onLogout={() => supabase.auth.signOut({ scope: 'local' })} />;
+  return (
+    <RoleContext.Provider value={role}>
+      <AdminLayout path={path} onLogout={() => supabase.auth.signOut({ scope: 'local' })} />
+    </RoleContext.Provider>
+  );
 };

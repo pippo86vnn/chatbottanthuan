@@ -93,6 +93,7 @@ create policy "qtv_quan_ly_nhat_ky" on public.nhat_ky_chat
   with check ((select public.la_quan_tri_vien()));
 
 -- 5. Thêm cán bộ quản trị (sửa email rồi chạy, lặp lại cho từng người) ------
+-- Đã chạy 20261227_ba_vai_tro.sql thì dùng câu lệnh ở cuối file đó (phải ghi thêm vai trò).
 -- insert into public.quan_tri_vien (user_id, ghi_chu)
 -- select id, 'Cán bộ quản trị chatbot' from auth.users where email = 'email-can-bo@example.com'
 -- on conflict (user_id) do nothing;

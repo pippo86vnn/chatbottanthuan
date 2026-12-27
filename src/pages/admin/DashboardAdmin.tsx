@@ -9,6 +9,7 @@ import { supabase } from '../../lib/supabase';
 import { LoadState, PageHeader } from './adminUi';
 import { Column, ColumnChart, RankedBars } from './charts';
 import { explainError } from './explainError';
+import { useRole } from './role';
 
 interface Period {
   label: string;
@@ -25,14 +26,13 @@ const PERIODS: Period[] = [
 ];
 const TOP_PROCEDURES = 6;
 const RECENT_QUESTIONS = 5;
-const PAGE_SIZE = 1000; // Supabase trả tối đa 1000 dòng mỗi lần
-const MAX_LOGS = 20_000;
 
-interface LogSummary {
-  created_at: string;
-  session_id: string;
+/** Số câu cùng ngày, cùng nguồn, cùng đánh giá. Supabase đếm sẵn (hàm thong_ke_nhat_ky) nên vai trò không được đọc nhật ký vẫn xem được số liệu. */
+interface LogGroup {
+  ngay: string; // vd 2026-12-27
+  nguon: string | null;
   danh_gia: string | null;
-  nguon_du_lieu: string | null;
+  so: number;
 }
 
 interface RecentQuestion {
@@ -44,28 +44,22 @@ interface RecentQuestion {
 interface Report {
   period: Period;
   since: Date;
-  logs: LogSummary[];
-  unhelpful: RecentQuestion[];
-  fromInternet: RecentQuestion[];
+  groups: LogGroup[];
+  sessions: number;
+  /** Nguyên văn câu hỏi, chỉ có khi người xem là quản trị viên */
+  recent: { unhelpful: RecentQuestion[]; fromInternet: RecentQuestion[] } | null;
 }
 
 const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 const formatDay = (date: Date) => date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const formatDayMonth = (date: Date) => formatDay(date).slice(0, 5);
 
-async function loadLogs(since: Date): Promise<LogSummary[]> {
-  const logs: LogSummary[] = [];
-  for (;;) {
-    const { data, error } = await supabase
-      .from('nhat_ky_chat')
-      .select('created_at, session_id, danh_gia, nguon_du_lieu')
-      .gte('created_at', since.toISOString())
-      .order('id', { ascending: false })
-      .range(logs.length, logs.length + PAGE_SIZE - 1);
-    if (error) throw error;
-    logs.push(...data);
-    if (data.length < PAGE_SIZE || logs.length >= MAX_LOGS) return logs;
-  }
+const total = (groups: LogGroup[]) => groups.reduce((sum, { so }) => sum + so, 0);
+
+async function loadCounts(since: Date): Promise<{ nhom: LogGroup[]; so_phien: number }> {
+  const { data, error } = await supabase.rpc('thong_ke_nhat_ky', { tu: since.toISOString(), bo_qua: NGUON.chaoHoi });
+  if (error) throw error;
+  return data;
 }
 
 async function loadRecent(column: string, value: string, since: Date): Promise<RecentQuestion[]> {
@@ -80,23 +74,23 @@ async function loadRecent(column: string, value: string, since: Date): Promise<R
   return data;
 }
 
-async function loadReport(period: Period): Promise<Report> {
+async function loadReport(period: Period, canReadLogs: boolean): Promise<Report> {
   const since = addDays(new Date(), 1 - period.days); // tính cả hôm nay
-  const [logs, unhelpful, fromInternet] = await Promise.all([
-    loadLogs(since),
-    loadRecent('danh_gia', 'Dislike', since),
-    loadRecent('nguon_du_lieu', NGUON.internet, since),
+  const [counts, unhelpful, fromInternet] = await Promise.all([
+    loadCounts(since),
+    canReadLogs ? loadRecent('danh_gia', 'Dislike', since) : [],
+    canReadLogs ? loadRecent('nguon_du_lieu', NGUON.internet, since) : [],
   ]);
-  return { period, since, logs, unhelpful, fromInternet };
+  return { period, since, groups: counts.nhom, sessions: counts.so_phien, recent: canReadLogs ? { unhelpful, fromInternet } : null };
 }
 
-function toColumns({ period, since }: Report, questions: LogSummary[]): Column[] {
+function toColumns({ period, since }: Report, questions: LogGroup[]): Column[] {
   const { days, columnDays } = period;
   const counts = new Array<number>(days / columnDays).fill(0);
-  for (const { created_at } of questions) {
-    const day = Math.floor((new Date(created_at).getTime() - since.getTime()) / 86_400_000);
+  for (const { ngay, so } of questions) {
+    const day = Math.round((new Date(`${ngay}T00:00`).getTime() - since.getTime()) / 86_400_000);
     const index = Math.floor(day / columnDays);
-    if (index in counts) counts[index]++;
+    if (index in counts) counts[index] += so;
   }
   return counts.map((value, index) => {
     const start = addDays(since, index * columnDays);
@@ -111,9 +105,9 @@ function toColumns({ period, since }: Report, questions: LogSummary[]): Column[]
   });
 }
 
-function countProcedures(logs: LogSummary[]) {
+function countProcedures(groups: LogGroup[]) {
   const counts = new Map<string, number>();
-  for (const { nguon_du_lieu: source } of logs) if (source) counts.set(source, (counts.get(source) ?? 0) + 1);
+  for (const { nguon, so } of groups) if (nguon) counts.set(nguon, (counts.get(nguon) ?? 0) + so);
   for (const label of Object.values(NGUON)) counts.delete(label); // còn lại là tên thủ tục
   return Array.from(counts, ([name, value]) => ({ name: displayName(name), value }))
     .sort((a, b) => b.value - a.value)
@@ -162,24 +156,24 @@ const QuestionList: React.FC<QuestionListProps> = ({ title, description, emptyTe
 );
 
 const ReportView: React.FC<{ report: Report }> = ({ report }) => {
-  const { period, logs } = report;
-  const questions = logs.filter((log) => log.nguon_du_lieu !== NGUON.chaoHoi);
-  const countSource = (source: string) => questions.filter((log) => log.nguon_du_lieu === source).length;
-  const sessions = new Set(questions.map((log) => log.session_id)).size;
+  const { period, groups, sessions, recent } = report;
+  const questions = groups.filter(({ nguon }) => nguon !== NGUON.chaoHoi);
+  const questionCount = total(questions);
+  const countSource = (source: string | null) => total(questions.filter(({ nguon }) => nguon === source));
 
   const internet = countSource(NGUON.internet);
   const callbacks = countSource(NGUON.goiLai);
-  const unknown = questions.filter((log) => !log.nguon_du_lieu).length; // nhật ký cũ chưa ghi nguồn
-  const answered = questions.length - unknown - callbacks - countSource(NGUON.nhayCam);
+  const unknown = countSource(null); // nhật ký cũ chưa ghi nguồn
+  const answered = questionCount - unknown - callbacks - countSource(NGUON.nhayCam);
 
-  const helpful = logs.filter((log) => log.danh_gia === 'Like').length;
-  const unhelpful = logs.filter((log) => log.danh_gia === 'Dislike').length;
+  const helpful = total(groups.filter(({ danh_gia }) => danh_gia === 'Like'));
+  const unhelpful = total(groups.filter(({ danh_gia }) => danh_gia === 'Dislike'));
   const percent = (part: number, whole: number) => `${Math.round((part / whole) * 100)}%`;
 
   return (
     <div className="space-y-4">
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
-        <Tile label="Câu hỏi của người dân" value={questions.length.toLocaleString('vi-VN')} detail={`từ ${sessions.toLocaleString('vi-VN')} cuộc trò chuyện`} />
+        <Tile label="Câu hỏi của người dân" value={questionCount.toLocaleString('vi-VN')} detail={`từ ${sessions.toLocaleString('vi-VN')} cuộc trò chuyện`} />
         <Tile
           label="Trả lời bằng dữ liệu của Trung tâm"
           isEmpty={answered === 0}
@@ -200,7 +194,7 @@ const ReportView: React.FC<{ report: Report }> = ({ report }) => {
         <Tile
           label="Yêu cầu gọi lại"
           value={callbacks}
-          detail={callbacks ? <a href={adminHref('nhat-ky/goi-lai')} className={linkClass}>Xem trong Nhật ký</a> : 'Số điện thoại được gửi qua nhóm Telegram'}
+          detail={callbacks && recent ? <a href={adminHref('nhat-ky/goi-lai')} className={linkClass}>Xem trong Nhật ký</a> : 'Số điện thoại được gửi qua nhóm Telegram'}
         />
       </div>
 
@@ -211,34 +205,36 @@ const ReportView: React.FC<{ report: Report }> = ({ report }) => {
           columns={toColumns(report, questions)}
           labelEvery={period.labelEvery}
         />
-        <RankedBars title="Thủ tục được hỏi nhiều nhất" rows={countProcedures(logs)} emptyText="Chưa có câu hỏi nào về thủ tục trong khoảng thời gian này." />
+        <RankedBars title="Thủ tục được hỏi nhiều nhất" rows={countProcedures(groups)} emptyText="Chưa có câu hỏi nào về thủ tục trong khoảng thời gian này." />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <QuestionList
-          title="Câu hỏi phải tra Internet"
-          description="Trung tâm chưa có dữ liệu cho những câu này. Thêm thủ tục hoặc từ khóa để trợ lý trả lời chắc hơn."
-          emptyText="Không có câu nào phải tra Internet."
-          questions={report.fromInternet}
-          total={internet}
-          href={adminHref('nhat-ky/tra-internet')}
-        />
-        <QuestionList
-          title="Câu trả lời chưa giúp được"
-          description="Người dân đã bấm Chưa dưới những câu trả lời này."
-          emptyText="Không có câu nào bị báo là chưa giúp được."
-          questions={report.unhelpful}
-          total={unhelpful}
-          href={adminHref('nhat-ky/chua-giup-duoc')}
-        />
-      </div>
-      {logs.length >= MAX_LOGS && <p className="text-sm text-ink-soft">Chỉ tính {MAX_LOGS.toLocaleString('vi-VN')} câu mới nhất.</p>}
+      {recent && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <QuestionList
+            title="Câu hỏi phải tra Internet"
+            description="Trung tâm chưa có dữ liệu cho những câu này. Thêm thủ tục hoặc từ khóa để trợ lý trả lời chắc hơn."
+            emptyText="Không có câu nào phải tra Internet."
+            questions={recent.fromInternet}
+            total={internet}
+            href={adminHref('nhat-ky/tra-internet')}
+          />
+          <QuestionList
+            title="Câu trả lời chưa giúp được"
+            description="Người dân đã bấm Chưa dưới những câu trả lời này."
+            emptyText="Không có câu nào bị báo là chưa giúp được."
+            questions={recent.unhelpful}
+            total={unhelpful}
+            href={adminHref('nhat-ky/chua-giup-duoc')}
+          />
+        </div>
+      )}
     </div>
   );
 };
 
 /** Nhắc cán bộ bổ sung những thủ tục mà phiếu hướng dẫn còn thiếu mục. */
 const IncompleteProcedures: React.FC = () => {
+  const { canEdit } = useRole();
   const { data } = useCached(procedureData);
   const incomplete = data?.procedures.filter((row) => missingInfo(buildSlip(row, [])).length > 0).length;
   if (!data || !incomplete) return null;
@@ -247,13 +243,14 @@ const IncompleteProcedures: React.FC = () => {
       <TriangleAlert className="w-5 h-5 mt-0.5 shrink-0" aria-hidden="true" />
       <span>
         {incomplete} trong {data.procedures.length} thủ tục chưa ghi đủ nơi nộp, lệ phí, thời gian giải quyết hoặc giấy tờ.{' '}
-        <a href={adminHref('thu-tuc/can-bo-sung')} className="font-semibold underline underline-offset-4">Xem và bổ sung</a>
+        <a href={adminHref('thu-tuc/can-bo-sung')} className="font-semibold underline underline-offset-4">{canEdit ? 'Xem và bổ sung' : 'Xem danh sách'}</a>
       </span>
     </p>
   );
 };
 
 export const DashboardAdmin: React.FC = () => {
+  const { isAdmin } = useRole();
   const [period, setPeriod] = useState(PERIODS[1]);
   const [attempt, setAttempt] = useState(0);
   const [report, setReport] = useState<Report | null>(null);
@@ -262,14 +259,14 @@ export const DashboardAdmin: React.FC = () => {
   useEffect(() => {
     let isCurrent = true;
     setError(null);
-    loadReport(period).then(
+    loadReport(period, isAdmin).then(
       (result) => isCurrent && setReport(result),
       (problem) => isCurrent && setError(explainError(problem))
     );
     return () => {
       isCurrent = false;
     };
-  }, [period, attempt]);
+  }, [period, attempt, isAdmin]);
 
   return (
     <>

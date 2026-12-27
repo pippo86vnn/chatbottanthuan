@@ -1,30 +1,35 @@
 import React, { useEffect, useRef } from 'react';
-import { CircleQuestionMark, ExternalLink, FileDown, FileText, LayoutDashboard, LogOut, Megaphone, MessagesSquare, SquarePlay } from 'lucide-react';
+import { CircleQuestionMark, ExternalLink, FileDown, FileText, LayoutDashboard, LogOut, Megaphone, MessagesSquare, SquarePlay, UsersRound } from 'lucide-react';
 import { adminHref, TAB_HASH } from '../../hooks/useHashRoute';
 import { TRUNG_TAM } from '../../lib/trungTam';
+import { AccountsAdmin } from './AccountsAdmin';
 import { ChatLogsAdmin } from './ChatLogsAdmin';
 import { DashboardAdmin } from './DashboardAdmin';
 import { FaqAdmin } from './FaqAdmin';
 import { FormsAdmin } from './FormsAdmin';
 import { NewsAdmin } from './NewsAdmin';
 import { ProceduresAdmin } from './ProceduresAdmin';
+import { ROLES, useRole } from './role';
 import { VideosAdmin } from './VideosAdmin';
 
 // Địa chỉ mỗi mục: #quan-tri/<id>, phần sau nữa (vd /can-bo-sung) truyền vào trang qua `view`
-const SECTIONS: { id: string; label: string; icon: React.ElementType; Page: React.FC<{ view?: string }> }[] = [
+const SECTIONS: { id: string; label: string; icon: React.ElementType; Page: React.FC<{ view?: string }>; adminOnly?: boolean }[] = [
   { id: 'tong-quan', label: 'Tổng quan', icon: LayoutDashboard, Page: DashboardAdmin },
-  { id: 'nhat-ky', label: 'Nhật ký hỏi đáp', icon: MessagesSquare, Page: ChatLogsAdmin },
+  { id: 'nhat-ky', label: 'Nhật ký hỏi đáp', icon: MessagesSquare, Page: ChatLogsAdmin, adminOnly: true },
   { id: 'thu-tuc', label: 'Thủ tục', icon: FileText, Page: ProceduresAdmin },
   { id: 'bieu-mau', label: 'Biểu mẫu', icon: FileDown, Page: FormsAdmin },
   { id: 'video', label: 'Video hướng dẫn', icon: SquarePlay, Page: VideosAdmin },
   { id: 'cau-hoi', label: 'Câu hỏi thường gặp', icon: CircleQuestionMark, Page: FaqAdmin },
   { id: 'thong-bao', label: 'Thông báo', icon: Megaphone, Page: NewsAdmin },
+  { id: 'tai-khoan', label: 'Tài khoản', icon: UsersRound, Page: AccountsAdmin, adminOnly: true },
 ];
 
 const headerAction = 'inline-flex items-center justify-center gap-2 min-w-11 min-h-11 px-2.5 rounded-lg font-medium text-admin-700 hover:bg-admin-50';
 
 export const AdminLayout: React.FC<{ path: string[]; onLogout: () => void }> = ({ path, onLogout }) => {
-  const section = SECTIONS.find(({ id }) => id === path[0]) ?? SECTIONS[0];
+  const { role, isAdmin } = useRole();
+  const sections = SECTIONS.filter(({ adminOnly }) => isAdmin || !adminOnly);
+  const section = sections.find(({ id }) => id === path[0]) ?? sections[0];
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -41,7 +46,7 @@ export const AdminLayout: React.FC<{ path: string[]; onLogout: () => void }> = (
           <img src={TRUNG_TAM.logo} alt="" className="w-[42px] h-[42px] object-contain shrink-0" />
           <span className="min-w-0">
             <span className="block text-[15px] leading-[1.25] font-bold text-admin-800">Quản trị trợ lý AI</span>
-            <span className="block text-[13px] leading-[1.4] text-admin-800">{TRUNG_TAM.phuong}</span>
+            <span className="block text-[13px] leading-[1.4] text-admin-800">{ROLES[role].label}, {TRUNG_TAM.phuong}</span>
           </span>
         </a>
         <a href={TAB_HASH.chat} aria-label="Xem trang người dân" className={headerAction}>
@@ -58,7 +63,7 @@ export const AdminLayout: React.FC<{ path: string[]; onLogout: () => void }> = (
           aria-label="Các mục quản trị"
           className="relative shrink-0 flex lg:flex-col gap-1 px-2 py-1.5 lg:w-64 lg:p-3 overflow-x-auto lg:overflow-y-auto bg-white border-b lg:border-b-0 lg:border-r border-line"
         >
-          {SECTIONS.map(({ id, label, icon: Icon }) => (
+          {sections.map(({ id, label, icon: Icon }) => (
             <a
               key={id}
               href={adminHref(id)}
