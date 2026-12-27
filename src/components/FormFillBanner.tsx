@@ -8,7 +8,7 @@ export const FormFillBanner: React.FC = () => (
     <PenLine className="w-7 h-7 shrink-0 text-jade" aria-hidden="true" />
     <span className="flex-1 min-w-0">
       <span className="block font-semibold text-lg leading-snug">Điền đơn giúp bà con</span>
-      <span className="block leading-snug">Khai sinh, kết hôn, xác nhận hôn nhân, xây nhà. Bà con trả lời từng câu, tôi điền vào mẫu.</span>
+      <span className="block leading-snug">Khai sinh, kết hôn, xác nhận hôn nhân, xây nhà. Bà con nói, tôi ghi vào tờ khai.</span>
     </span>
     <ChevronRight className="w-5 h-5 shrink-0 text-admin-600" aria-hidden="true" />
   </a>

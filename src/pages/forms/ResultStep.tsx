@@ -3,10 +3,11 @@ import { Check, Copy, Download, ExternalLink, Eye, Loader2, Printer, Share2 } fr
 import { buttonPrimary, buttonSecondary, card, sectionTitle } from '../../components/ui';
 import { procedureHref } from '../../hooks/useHashRoute';
 import { FormInfo } from '../../lib/forms';
-import { useAnswers } from '../../lib/forms/draft';
+import { useAnswers, useDrafts } from '../../lib/forms/draft';
 import { REVIEW_STEP, summaryOf } from '../../lib/forms/engine';
 import { FormDef } from '../../lib/forms/types';
 import { hasPrinter, isKiosk } from '../../lib/kiosk';
+import { isSpeakerUnlocked, speak } from '../../lib/speaker';
 import { CONG_DICH_VU_CONG, TRUNG_TAM } from '../../lib/trungTam';
 import { ClearAnswers } from './ReviewStep';
 import { StepBar } from './steps';
@@ -94,6 +95,7 @@ const CopyList: React.FC<{ form: FormDef }> = ({ form }) => {
 /** Tờ khai đã điền: tạo PDF ngay trên máy, rồi tải, gửi, in hoặc chép sang Cổng. */
 export const ResultStep: React.FC<{ form: FormDef; info: FormInfo }> = ({ form, info }) => {
   const answers = useAnswers(form.id);
+  const { wantsVoice } = useDrafts();
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ file: File; url: string } | 'failed' | null>(null);
 
@@ -126,6 +128,13 @@ export const ResultStep: React.FC<{ form: FormDef; info: FormInfo }> = ({ form, 
   const retry = () => (attempt > 0 && !isKiosk ? window.location.reload() : setAttempt(attempt + 1));
 
   const file = result && result !== 'failed' ? result : null;
+
+  // Đang nói chuyện thì báo một câu cho trọn, việc còn lại là bấm nút
+  useEffect(() => {
+    if (!wantsVoice || !file || !isSpeakerUnlocked()) return;
+    return speak(`Tờ khai đã điền xong. Bà con bấm ${hasPrinter ? 'In tờ khai' : 'Tải về máy, rồi in ra'} và ký tên.`).stop;
+  }, [wantsVoice, file]);
+
   const canShare = !isKiosk && file && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file.file] });
   const slipLink = <a href={procedureHref(info.procedures[0])} className="font-medium text-admin-700 underline underline-offset-4">phiếu hướng dẫn</a>;
 

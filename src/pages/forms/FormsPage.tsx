@@ -6,18 +6,20 @@ import { FORM_LIST } from '../../lib/forms';
 import { FORMS } from '../../lib/forms/definitions';
 import { useAnswers, useDrafts } from '../../lib/forms/draft';
 import { applies, RESULT_STEP, REVIEW_STEP } from '../../lib/forms/engine';
+import { closeMic } from '../../lib/listener';
 import { TRUNG_TAM } from '../../lib/trungTam';
 import { FormIntro } from './FormIntro';
 import { QuestionStep } from './QuestionStep';
 import { ResultStep } from './ResultStep';
 import { ReviewStep } from './ReviewStep';
+import { ScanStep } from './ScanStep';
 
 const FormList: React.FC = () => {
   const { answers } = useDrafts();
   return (
     <div className="max-w-2xl mx-auto px-4 py-6 lg:py-10">
       <h1 className="text-2xl sm:text-3xl font-bold leading-tight">Điền đơn giúp bà con</h1>
-      <p className="mt-1.5 mb-5">Bà con cần điền tờ khai nào? Tôi hỏi từng câu, bà con nói hoặc gõ, xong thì in ra và ký.</p>
+      <p className="mt-1.5 mb-5">Bà con cần điền tờ khai nào? Tôi hỏi, bà con trả lời bằng lời, tôi ghi vào tờ khai. Không tiện nói thì bấm và gõ.</p>
       <ul className={`${card} divide-y divide-line overflow-hidden`}>
         {FORM_LIST.map((form) => (
           <li key={form.id}>
@@ -42,6 +44,7 @@ const FormSteps: React.FC<{ formId: string; step?: string }> = ({ formId, step }
   const info = FORM_LIST.find((item) => item.id === formId);
   const form = FORMS.find((item) => item.id === formId);
   const answers = useAnswers(formId);
+  const { wantsVoice } = useDrafts();
   const question = form?.questions.find((item) => item.id === step);
   const isStarted = Object.keys(answers).length > 0;
   const isOpen = question ? applies(question, answers) : isStarted && (step === REVIEW_STEP || step === RESULT_STEP);
@@ -50,6 +53,10 @@ const FormSteps: React.FC<{ formId: string; step?: string }> = ({ formId, step }
   useEffect(() => {
     if (form && step && !isOpen) window.location.replace(formHref(form.id));
   }, [form, step, isOpen]);
+
+  // Thôi nói chuyện, điền xong hoặc sang mục khác thì tắt hẳn micro
+  const isTalking = wantsVoice && isOpen && step !== RESULT_STEP;
+  useEffect(() => (isTalking ? closeMic : undefined), [isTalking]);
 
   useEffect(() => {
     if (!info) return;
@@ -69,7 +76,10 @@ const FormSteps: React.FC<{ formId: string; step?: string }> = ({ formId, step }
     );
   }
   if (!step || !isOpen) return <FormIntro form={form} info={info} />;
-  if (question) return <QuestionStep key={question.id} form={form} question={question} />;
+  if (question) {
+    const Step = question.kind === 'scan' ? ScanStep : QuestionStep;
+    return <Step key={question.id} form={form} question={question} />;
+  }
   return step === REVIEW_STEP ? <ReviewStep form={form} /> : <ResultStep form={form} info={info} />;
 };
 

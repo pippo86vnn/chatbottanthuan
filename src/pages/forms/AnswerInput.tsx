@@ -140,7 +140,7 @@ export const AnswerInput: React.FC<AnswerInputProps> = (props) => {
     const max = question.kind === 'card' ? 12 : 11;
     return (
       <>
-        <input {...common} inputMode="numeric" enterKeyHint="next" onChange={(event) => onChange(digitsOf(event.target.value, max))} className={`${field} tabular-nums tracking-widest`} />
+        <input {...common} inputMode="numeric" enterKeyHint="next" onChange={(event) => onChange(digitsOf(event.target.value, max))} className={`${box} px-3 tabular-nums tracking-wider`} />
         {question.kind === 'card' && value.length > 0 && value.length < 12 && <p className="text-ink-soft">Đã bấm {value.length} trên 12 số.</p>}
       </>
     );

@@ -2,8 +2,25 @@ import React from 'react';
 import { ChevronLeft, X } from 'lucide-react';
 import { formHref } from '../../hooks/useHashRoute';
 
+/** Khi đang nói chuyện: lời dặn cho bước sắp mở, để máy nói nối tiếp chứ không như mới bắt đầu. */
+interface Handover {
+  /** Nói trước câu hỏi mới: nhắc lại câu vừa trả lời */
+  lead: string;
+  /** Câu vừa trả lời, để hiểu khi bà con cãi lại: "không, bé trai" */
+  previousId?: string;
+  /** Đang sửa từ trang xem lại */
+  isEdit?: boolean;
+}
+
+let handover: (Handover & { step?: string; at: number }) | null = null;
+
+/** Chỉ có giá trị ngay lúc chuyển bước: bấm nút Quay lại rồi trở tới thì không nhắc lại lời cũ. */
+export const readHandover = (step: string): Handover | undefined =>
+  handover?.step === step && Date.now() - handover.at < 3000 ? handover : undefined;
+
 /** Sang bước khác. Bước đó nằm ngay trước thì quay lại đúng nghĩa, để nút Quay lại của điện thoại không đi lòng vòng. */
-export function goToStep(formId: string, step?: string) {
+export function goToStep(formId: string, step?: string, message?: Handover) {
+  handover = message ? { ...message, step, at: Date.now() } : null;
   const target = formHref(formId, step);
   if (window.history.state?.from === target) {
     // Trình duyệt nhảy qua những câu tự chuyển mà bà con không chạm vào màn hình (nói "không nhớ"): lùi quá thì mở lại đúng câu

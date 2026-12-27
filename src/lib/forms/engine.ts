@@ -1,5 +1,6 @@
 import { dateProblem, isFullDate, joinDate } from './dates';
-import { cleanText, isSkipPhrase, matchChoice, parseSpokenDate, parseSpokenNumber, tidyName, tidyPlace, tidyText } from './speech';
+import { tidyPlace } from './places';
+import { capitalizeFirst, cleanText, isSkipPhrase, matchChoice, matchYesNo, parseSpokenDate, parseSpokenNumber, shorten, stripPoliteWords, tidyCode, tidyFloors, tidyName, tidyText } from './speech';
 import { Answers, FormDef, Question, SKIPPED } from './types';
 
 /** Bước cuối trên địa chỉ trang: #dien-don/khai-sinh/xem-lai */
@@ -134,8 +135,16 @@ export function readAnswer(question: Question, raw: string): { value: string } |
   }
 }
 
+/** Câu chỉ trả lời có hoặc không */
+export const isYesNo = (question: Question) => question.choices?.length === 2 && question.choices.every(({ value }) => value === 'co' || value === 'khong');
+
+const tidyFor = (question: Question) =>
+  question.isPlace ? tidyPlace : question.isCode ? tidyCode : question.isFloors ? tidyFloors : tidyText;
+
 /** Đổi lời bà con vừa nói thành nội dung điền vào ô. SKIPPED là muốn bỏ qua, null là chưa hiểu. */
 export function readSpeech(question: Question, spoken: string): string | null {
+  const yes = isYesNo(question) ? matchYesNo(spoken) : undefined;
+  if (yes !== undefined) return yes ? 'co' : 'khong';
   const choice = question.choices && matchChoice(spoken, question.choices);
   if (choice) return choice.value;
   if (question.skip !== false && isSkipPhrase(spoken)) return SKIPPED;
@@ -149,10 +158,10 @@ export function readSpeech(question: Question, spoken: string): string | null {
     case 'number':
       return parseSpokenNumber(spoken) || null;
     case 'choice':
-      return question.other ? tidyText(spoken) : null;
-    default:
-      return question.isPlace ? tidyPlace(spoken) : tidyText(spoken);
+      if (!question.other) return null;
   }
+  const text = tidyFor(question)(question.drop ? stripPoliteWords(spoken).replace(question.drop, '') : spoken);
+  return shorten(question.isProperName ? text.split(' ').map(capitalizeFirst).join(' ') : text, question.maxLength ?? 60) || null;
 }
 
 /** Mẫu hộ tịch chỉ bắt buộc ghi nơi cư trú, dân tộc, quốc tịch khi thiếu số căn cước hoặc thiếu ngày sinh đầy đủ. */

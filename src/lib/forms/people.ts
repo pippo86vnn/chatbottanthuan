@@ -7,12 +7,27 @@ import { Answers, Choice, Question, SKIPPED, When } from './types';
 
 export const KINH_GUI = 'Ủy ban nhân dân phường Tân Thuận, Thành phố Hồ Chí Minh';
 
-export const COUNTRIES: Choice[] = [{ value: 'Việt Nam', label: 'Việt Nam' }];
-export const ETHNIC_GROUPS: Choice[] = ['Kinh', 'Hoa', 'Khơ-me', 'Chăm'].map((name) => ({ value: name, label: name }));
+/** Phần chọn dùng chung cho câu hỏi dân tộc, quốc tịch: có sẵn mục hay gặp, không có thì tự ghi */
+export const ETHNICITY: Pick<Question, 'kind' | 'label' | 'choices' | 'other' | 'isProperName' | 'drop'> = {
+  kind: 'choice', label: 'Dân tộc', other: 'Dân tộc khác', isProperName: true, drop: /^(?:(?:là|người|dân tộc)\s+)+/i,
+  choices: [
+    { name: 'Kinh', heard: ['kính', 'king', 'người việt'] },
+    { name: 'Hoa' },
+    { name: 'Khơ-me', heard: ['khơ me', 'khmer', 'khơ mer', 'khờ me'] },
+    { name: 'Chăm', heard: ['chàm'] },
+  ].map(({ name, heard }) => ({ value: name, label: name, heard, say: `dân tộc ${name}` })),
+};
+export const NATIONALITY: typeof ETHNICITY = {
+  kind: 'choice', label: 'Quốc tịch', other: 'Quốc tịch khác', isProperName: true, drop: /^(?:(?:là|người|nước|có|quốc tịch)\s+)+/i,
+  choices: [{ value: 'Việt Nam', label: 'Việt Nam', heard: ['việt'], say: 'quốc tịch Việt Nam' }],
+};
 export const GENDERS: Choice[] = [
-  { value: 'Nam', label: 'Nam', heard: ['nam', 'trai'] },
-  { value: 'Nữ', label: 'Nữ', heard: ['nữ', 'gái'] },
+  { value: 'Nam', label: 'Nam', heard: ['nam', 'trai', 'đàn ông'], heardAlone: ['năm', 'chai'], say: 'giới tính nam' },
+  { value: 'Nữ', label: 'Nữ', heard: ['nữ', 'gái', 'đàn bà', 'phụ nữ'], heardAlone: ['nữa', 'gáy'], say: 'giới tính nữ' },
 ];
+
+/** Tự ghi quan hệ: "tôi là dì ruột của bé" chỉ ghi "Dì ruột" */
+export const RELATION_DROP = /^(?:(?:tôi|mình|con|cháu|em)\s+)?là\s+|\s+của\s+.*$/gi;
 
 /** Cơ quan cấp thẻ in trên thẻ đổi theo thời gian; bà con sửa được ở trang xem lại. */
 function cardIssuer(issuedOn: string): string {
@@ -62,6 +77,7 @@ export function personQuestions({ key, group, who, when, gender, isRelative, ext
     {
       id: id('ngay-sinh'), group, kind: 'date', label: 'Ngày sinh', when, isRequired: true, isAsked: isAsked('ngay-sinh'), skip,
       ask: `${who} sinh ngày nào?`, allowsYearOnly: isRelative,
+      say: isRelative ? `${who} sinh ngày nào? Không nhớ ngày, tháng thì bà con nói năm sinh.` : undefined,
       hint: isRelative ? 'Không nhớ ngày, tháng thì chỉ ghi năm.' : undefined,
     },
     {
@@ -72,6 +88,7 @@ export function personQuestions({ key, group, who, when, gender, isRelative, ext
     {
       id: id('ngay-cap'), group, kind: 'date', label: 'Ngày cấp căn cước', isAsked: isAsked('ngay-cap'),
       when: (a) => both(when)(a) && has(a, id('so')), ask: 'Thẻ căn cước đó cấp ngày nào?', hint: 'Xem ở mặt sau của thẻ.', skip: 'Không nhớ',
+      say: 'Thẻ căn cước đó cấp ngày nào? Bà con xem ở mặt sau của thẻ.',
     },
     {
       id: id('noi-cap'), group, kind: 'text', label: 'Nơi cấp căn cước', maxLength: 60, isAsked: () => false,
@@ -88,11 +105,12 @@ export function personQuestions({ key, group, who, when, gender, isRelative, ext
   const extraQuestions: Record<keyof PersonSpec['extras'], Question> = {
     gender: { id: id('gioi-tinh'), group, kind: 'choice', label: 'Giới tính', choices: GENDERS, ask: `${who} là nam hay nữ?`, isRequired: true, isAsked: isAsked('gioi-tinh') },
     residence: {
-      id: id('cu-tru'), group, kind: 'text', label: 'Nơi cư trú', isPlace: true, maxLength: 130, isRequired: !isRelative, skip,
+      id: id('cu-tru'), group, kind: 'text', label: 'Nơi cư trú', isPlace: true, isAddress: true, maxLength: 130, isRequired: !isRelative, skip,
       ask: `${who} đang cư trú ở đâu?`, hint: 'Ghi nơi đăng ký thường trú, không có thì ghi nơi tạm trú.',
+      say: `${who} đang cư trú ở đâu? Bà con nói số nhà, đường, phường và tỉnh, thành phố.`,
     },
-    ethnicity: { id: id('dan-toc'), group, kind: 'choice', label: 'Dân tộc', choices: ETHNIC_GROUPS, other: 'Dân tộc khác', ask: `${who} là người dân tộc nào?`, isRequired: !isRelative, skip },
-    nationality: { id: id('quoc-tich'), group, kind: 'choice', label: 'Quốc tịch', choices: COUNTRIES, other: 'Quốc tịch khác', ask: `${who} có quốc tịch nào?`, isRequired: !isRelative, skip },
+    ethnicity: { ...ETHNICITY, id: id('dan-toc'), group, ask: `${who} là người dân tộc nào?`, isRequired: !isRelative, skip },
+    nationality: { ...NATIONALITY, id: id('quoc-tich'), group, ask: `${who} có quốc tịch nào?`, isRequired: !isRelative, skip },
   };
   for (const [name, question] of Object.entries(extraQuestions) as [keyof PersonSpec['extras'], Question][]) {
     if (extras[name]) questions.push({ ...question, when: both(when, extras[name]), isNeeded });
@@ -123,7 +141,7 @@ export const copiesQuestion = (group: string, document: string): Question => ({
   id: 'ban-sao', group, kind: 'choice', label: 'Số bản sao', ask: `Bà con cần thêm mấy bản sao ${document}?`, isRequired: true, skip: false,
   hint: 'Bản chính luôn có 1 bản. Bản sao dùng để nộp trường học, bảo hiểm, cơ quan.',
   choices: [
-    { value: '0', label: 'Không cần', heard: ['không', 'thôi'] },
+    { value: '0', label: 'Không cần', heard: ['không', 'thôi', 'khỏi'] },
     ...[['1', 'một'], ['2', 'hai'], ['3', 'ba'], ['4', 'bốn'], ['5', 'năm']].map(([value, word]) => ({ value, label: `${value} bản`, heard: [value, word, `${word} bản`] })),
   ],
 });
