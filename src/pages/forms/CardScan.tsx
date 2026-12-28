@@ -83,7 +83,7 @@ export const CardScan: React.FC<CardScanProps> = ({ form, question, isScanned, i
         {isWrongPerson && (
           <p role="alert" className="flex gap-2.5 font-medium text-alert">
             <TriangleAlert className="w-6 h-6 shrink-0" aria-hidden="true" />
-            Đây là thẻ của {info.gender!.toLocaleLowerCase('vi')}. Bà con xem lại có cầm nhầm thẻ không.
+            Đây là thẻ của {info.gender!.toLocaleLowerCase('vi')}. Vui lòng xem lại có cầm nhầm thẻ không.
           </p>
         )}
         <button type="button" onClick={() => accept(info)} className={`${isWrongPerson ? buttonSecondary : buttonPrimary} ${bigButton}`}>Đúng rồi, dùng thông tin này</button>
@@ -97,7 +97,7 @@ export const CardScan: React.FC<CardScanProps> = ({ form, question, isScanned, i
     <div className="flex flex-col gap-3">
       {status === 'failed' && (
         <p role="alert" className="font-medium text-alert">
-          Tôi chưa thấy mã trên ảnh. Bà con chụp lại gần hơn, đủ sáng, thấy rõ từng chấm đen trong ô vuông. Thẻ không có mã thì {isTalking ? 'trả lời bằng lời' : 'tự ghi từng mục'}.
+          Tôi chưa thấy mã trên ảnh. Vui lòng chụp lại gần hơn, đủ sáng, thấy rõ từng chấm đen trong ô vuông. Thẻ không có mã thì {isTalking ? 'trả lời bằng lời' : 'tự ghi từng mục'}.
         </p>
       )}
       <div className={`${card} p-4 sm:p-5 ${isTalking ? 'order-last' : ''}`}>

@@ -1,4 +1,5 @@
 import { isKiosk } from '../kiosk';
+import { CACH_GOI } from '../trungTam';
 import { dateNumber } from './dates';
 import { has } from './engine';
 import { Answers, Choice, Question, SKIPPED, When } from './types';
@@ -26,6 +27,9 @@ export const GENDERS: Choice[] = [
   { value: 'Nữ', label: 'Nữ', heard: ['nữ', 'gái', 'đàn bà', 'phụ nữ'], heardAlone: ['nữa', 'gáy'] },
 ];
 
+/** Hỏi chính người đang trả lời: "Anh là nam hay nữ?" nghe kỳ, nên hỏi theo giấy tờ */
+export const GENDER_OF_SELF = 'Giới tính ghi trên giấy tờ là nam hay nữ?';
+
 /** Tự ghi quan hệ: "tôi là dì ruột của bé" chỉ ghi "Dì ruột" */
 export const RELATION_DROP = /^(?:(?:tôi|mình|con|cháu|em)\s+)?là\s+|\s+của\s+.*$/gi;
 
@@ -45,7 +49,7 @@ interface PersonSpec {
   /** Đầu mã câu hỏi: 'me' -> me-ten, me-ngay-sinh, me-so... */
   key: string;
   group: string;
-  /** Đứng đầu câu: "Bà con", "Mẹ", "Bên nữ" */
+  /** Đứng đầu câu: "Mẹ", "Bên nữ"; CACH_GOI là chính người đang trả lời */
   who: string;
   when?: When;
   gender?: 'Nam' | 'Nữ';
@@ -60,8 +64,8 @@ interface PersonSpec {
 
 export function personQuestions({ key, group, who, when, gender, isRelative, extras }: PersonSpec): Question[] {
   const id = (name: string) => `${key}-${name}`;
-  const isSelf = who === 'Bà con';
-  const of = `của ${who.toLocaleLowerCase('vi')}`;
+  const isSelf = who === CACH_GOI;
+  const of = `của ${isSelf ? who : who.toLocaleLowerCase('vi')}`;
   const both = (first?: When, second?: true | When): When => (a) => (!first || first(a)) && (typeof second !== 'function' || second(a));
   // Quét thẻ xong thì những mục đọc được từ thẻ không cần hỏi nữa
   const isAsked = (name: string): When => (a) => a[id('quet')] !== 'xong' || !(id(name) in a);
@@ -70,7 +74,7 @@ export function personQuestions({ key, group, who, when, gender, isRelative, ext
   const questions: Question[] = [
     {
       id: id('quet'), group, kind: 'scan', label: 'Quét thẻ căn cước', person: key, gender, when, skip: false,
-      ask: isSelf ? 'Bà con có thẻ căn cước ở đây không?' : `Bà con có thẻ căn cước ${of} ở đây không?`,
+      ask: isSelf ? 'Có thẻ căn cước ở đây không?' : `Có thẻ căn cước ${of} ở đây không?`,
       isAsked: isScanAsked(key),
     },
     {
@@ -80,18 +84,18 @@ export function personQuestions({ key, group, who, when, gender, isRelative, ext
     {
       id: id('ngay-sinh'), group, kind: 'date', label: 'Ngày sinh', when, isRequired: true, isAsked: isAsked('ngay-sinh'), skip,
       ask: `${who} sinh ngày nào?`, allowsYearOnly: isRelative,
-      say: isRelative ? `${who} sinh ngày nào? Không nhớ ngày, tháng thì bà con nói năm sinh.` : undefined,
+      say: isRelative ? `${who} sinh ngày nào? Không nhớ ngày, tháng thì chỉ cần nói năm sinh.` : undefined,
       hint: isRelative ? 'Không nhớ ngày, tháng thì chỉ ghi năm.' : undefined,
     },
     {
       id: id('so'), group, kind: 'card', label: 'Số căn cước', when, isAsked: isAsked('so'), person: key, gender,
-      ask: `Số căn cước ${of}?`, hint: '12 số in trên thẻ, bà con bấm giúp tôi.',
+      ask: `Số căn cước ${of}?`, hint: 'Bấm đủ 12 số in trên thẻ.',
       skip: isRelative ? 'Không có hoặc không nhớ' : 'Không có căn cước',
     },
     {
       id: id('ngay-cap'), group, kind: 'date', label: 'Ngày cấp căn cước', isAsked: isAsked('ngay-cap'),
       when: (a) => both(when)(a) && has(a, id('so')), ask: 'Thẻ căn cước đó cấp ngày nào?', hint: 'Xem ở mặt sau của thẻ.', skip: 'Không nhớ',
-      say: 'Thẻ căn cước đó cấp ngày nào? Bà con xem ở mặt sau của thẻ.',
+      say: 'Thẻ căn cước đó cấp ngày nào? Ngày cấp ghi ở mặt sau của thẻ.',
     },
     {
       id: id('noi-cap'), group, kind: 'text', label: 'Nơi cấp căn cước', maxLength: 60, isAsked: () => false,
@@ -106,7 +110,7 @@ export function personQuestions({ key, group, who, when, gender, isRelative, ext
   ];
 
   const extraQuestions: Record<keyof PersonSpec['extras'], Question> = {
-    gender: { id: id('gioi-tinh'), group, kind: 'choice', label: 'Giới tính', choices: GENDERS, ask: `${who} là nam hay nữ?`, isRequired: true, isAsked: isAsked('gioi-tinh') },
+    gender: { id: id('gioi-tinh'), group, kind: 'choice', label: 'Giới tính', choices: GENDERS, ask: isSelf ? GENDER_OF_SELF : `${who} là nam hay nữ?`, isRequired: true, isAsked: isAsked('gioi-tinh') },
     ethnicity: {
       ...ETHNICITY, id: id('dan-toc'), group, ask: `${who} là người dân tộc nào?`, isRequired: !isRelative, skip,
       say: extras.nationality && `${who} là người dân tộc nào, quốc tịch nước nào?`,
@@ -115,7 +119,7 @@ export function personQuestions({ key, group, who, when, gender, isRelative, ext
     residence: {
       id: id('cu-tru'), group, kind: 'text', label: 'Nơi cư trú', isPlace: true, isAddress: true, maxLength: 130, isRequired: !isRelative, skip,
       ask: `${who} đang cư trú ở đâu?`, hint: 'Ghi nơi đăng ký thường trú, không có thì ghi nơi tạm trú.',
-      say: `${who} đang cư trú ở đâu? Bà con nói số nhà, đường, phường và tỉnh, thành phố.`,
+      say: `${who} đang cư trú ở đâu? Xin nói số nhà, đường, phường và tỉnh, thành phố.`,
     },
   };
   for (const [name, question] of Object.entries(extraQuestions) as [keyof PersonSpec['extras'], Question][]) {
@@ -144,7 +148,7 @@ export const addresseeQuestion = (group: string): Question => ({
 });
 
 export const copiesQuestion = (group: string, document: string): Question => ({
-  id: 'ban-sao', group, kind: 'choice', label: 'Số bản sao', ask: `Bà con cần thêm mấy bản sao ${document}?`, isRequired: true, skip: false,
+  id: 'ban-sao', group, kind: 'choice', label: 'Số bản sao', ask: `Cần thêm mấy bản sao ${document}?`, isRequired: true, skip: false,
   hint: 'Bản chính luôn có 1 bản. Bản sao dùng để nộp trường học, bảo hiểm, cơ quan.',
   choices: [
     { value: '0', label: 'Không cần', heard: ['không', 'thôi', 'khỏi'] },

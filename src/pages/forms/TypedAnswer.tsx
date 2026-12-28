@@ -39,7 +39,7 @@ export const TypedAnswer: React.FC<TypedAnswerProps> = ({ question, answers, lab
     if (!finalTranscript) return;
     const heard = readSpeech(question, finalTranscript);
     if (heard === SKIPPED) onSave(SKIPPED);
-    else if (heard === null) setProblem(`Tôi nghe là “${finalTranscript}” nhưng chưa ghi được. Bà con nói lại, hoặc ${question.kind === 'choice' ? 'bấm chọn' : 'gõ'} giúp tôi.`);
+    else if (heard === null) setProblem(`Tôi nghe là “${finalTranscript}” nhưng chưa ghi được. Vui lòng nói lại, hoặc ${question.kind === 'choice' ? 'bấm chọn' : 'gõ'} giúp tôi.`);
     else {
       setValue(heard);
       setIsOther(!isListed(heard));
@@ -50,7 +50,7 @@ export const TypedAnswer: React.FC<TypedAnswerProps> = ({ question, answers, lab
 
   const submit = () => {
     if (!value.replace(/\//g, '').trim()) {
-      setProblem(skipLabel ? `Bà con trả lời giúp tôi, hoặc bấm “${skipLabel}”.` : 'Bà con chọn một câu trả lời giúp tôi.');
+      setProblem(skipLabel ? `Vui lòng trả lời, hoặc bấm “${skipLabel}”.` : 'Vui lòng chọn một câu trả lời.');
       return;
     }
     const answer = readAnswer(question, value);
@@ -115,7 +115,7 @@ export const TypedAnswer: React.FC<TypedAnswerProps> = ({ question, answers, lab
         </p>
       )}
       {isHeard && !isRecording && (
-        <p role="status" className="text-ink-soft">{isListed(value) ? 'Bà con xem tôi chọn đúng chưa.' : 'Bà con đọc lại giúp tôi, đúng từng chữ, từng dấu.'}</p>
+        <p role="status" className="text-ink-soft">{isListed(value) ? 'Vui lòng xem tôi chọn đúng chưa.' : 'Vui lòng đọc lại, đúng từng chữ, từng dấu.'}</p>
       )}
 
       {needsSubmit && !isRecording && <button type="submit" className={`${buttonPrimary} ${bigButton}`}>{isTalking ? 'Ghi vào tờ khai' : isHeard ? 'Đúng rồi, tiếp tục' : 'Tiếp tục'}</button>}

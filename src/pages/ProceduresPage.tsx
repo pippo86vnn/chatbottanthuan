@@ -9,6 +9,11 @@ import { FaqRow, faqData, procedureData, ProcedureData, useCached } from '../lib
 import { buildSlip, byPriority, containsQuery, displayName, procedureField, ProcedureRow, rankProcedures, Slip, SlipLink, toSlug } from '../lib/procedures';
 import { TRUNG_TAM } from '../lib/trungTam';
 
+/**
+ * Danh sách toàn bộ thủ tục theo lĩnh vực. Đang ẩn trong lúc demo, đổi thành true để hiện lại.
+ * Ẩn chỉ cho gọn màn hình, không phải để bảo mật: tìm kiếm và trợ lý vẫn dùng đủ dữ liệu.
+ */
+const SHOW_ALL_PROCEDURES: boolean = false;
 const COMMON_COUNT = 6;
 const MAX_RESULTS = 20;
 const MAX_RELATED = 6;
@@ -95,7 +100,7 @@ const AskAssistant: React.FC<{ label: string; onClick: () => void }> = ({ label,
 const Breadcrumb: React.FC<{ field?: string }> = ({ field }) => (
   <nav aria-label="Vị trí trang" className="flex flex-wrap items-center text-admin-700 font-medium mb-2">
     <a href={TAB_HASH.procedures} className="inline-flex items-center min-h-11 underline underline-offset-4 hover:text-admin-800">Thủ tục</a>
-    {field && (
+    {SHOW_ALL_PROCEDURES && field && (
       <>
         <ChevronRight className="w-5 h-5 mx-1 text-ink-soft" aria-hidden="true" />
         <a href={fieldHref(field)} className="inline-flex items-center min-h-11 underline underline-offset-4 hover:text-admin-800">{field}</a>
@@ -166,7 +171,7 @@ const Landing: React.FC<{ data: ProcedureData; onAsk: (question: string) => void
               {exact.length > 0 ? `${exact.length} thủ tục phù hợp` : 'Chưa thấy thủ tục đúng như vậy'}
             </h2>
             {exact.length > 0 && <ProcedureList rows={exact.slice(0, MAX_RESULTS)} showField />}
-            {exact.length > MAX_RESULTS && <p className="mt-2 text-ink-soft">Còn {exact.length - MAX_RESULTS} thủ tục nữa, bà con gõ thêm chữ để thu hẹp.</p>}
+            {exact.length > MAX_RESULTS && <p className="mt-2 text-ink-soft">Còn {exact.length - MAX_RESULTS} thủ tục nữa, gõ thêm chữ để thu hẹp.</p>}
           </section>
           {related.length > 0 && (
             <section>
@@ -182,7 +187,7 @@ const Landing: React.FC<{ data: ProcedureData; onAsk: (question: string) => void
           )}
           <section className={`${card} p-5`}>
             <p className="mb-3">
-              Không thấy thủ tục cần tìm? Bà con hỏi thẳng trợ lý, hoặc gọi <span className="whitespace-nowrap">{TRUNG_TAM.hotline}</span>.
+              Không thấy thủ tục cần tìm? Hãy hỏi thẳng trợ lý, hoặc gọi <span className="whitespace-nowrap">{TRUNG_TAM.hotline}</span>.
             </p>
             <AskAssistant label={`Hỏi trợ lý: “${query.trim()}”`} onClick={() => onAsk(query.trim())} />
           </section>
@@ -196,22 +201,24 @@ const Landing: React.FC<{ data: ProcedureData; onAsk: (question: string) => void
             <ProcedureList rows={common} />
           </section>
 
-          <section>
-            <h2 className={sectionTitle}>Tất cả {data.procedures.length} thủ tục theo lĩnh vực</h2>
-            <ul className="grid sm:grid-cols-2 gap-2.5">
-              {fields.map(([field, count]) => (
-                <li key={field}>
-                  <a href={fieldHref(field)} className={`${tile} flex items-center gap-3 min-h-16 h-full px-4 py-3`}>
-                    <span className="flex-1 min-w-0">
-                      <span className="block font-semibold">{field}</span>
-                      <span className="block text-sm text-ink-soft">{count} thủ tục</span>
-                    </span>
-                    {chevron}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
+          {SHOW_ALL_PROCEDURES && (
+            <section>
+              <h2 className={sectionTitle}>Tất cả {data.procedures.length} thủ tục theo lĩnh vực</h2>
+              <ul className="grid sm:grid-cols-2 gap-2.5">
+                {fields.map(([field, count]) => (
+                  <li key={field}>
+                    <a href={fieldHref(field)} className={`${tile} flex items-center gap-3 min-h-16 h-full px-4 py-3`}>
+                      <span className="flex-1 min-w-0">
+                        <span className="block font-semibold">{field}</span>
+                        <span className="block text-sm text-ink-soft">{count} thủ tục</span>
+                      </span>
+                      {chevron}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {faqs && faqs.length > 0 && (
             <section>
@@ -269,7 +276,7 @@ const DetailView: React.FC<{ data: ProcedureData; code: string; onAskAbout: (sli
   useEffect(() => {
     if (!slip) return;
     const siteTitle = document.title;
-    document.title = `${slip.name} – ${TRUNG_TAM.phuong}`;
+    document.title = `${slip.name} – ${TRUNG_TAM.troLy}`;
     return () => {
       document.title = siteTitle;
     };
@@ -292,8 +299,8 @@ const NotFound: React.FC<{ title: string }> = ({ title }) => (
   <>
     <Breadcrumb />
     <h1 className="text-2xl font-bold leading-tight">{title}</h1>
-    <p className="mt-2 mb-4 text-ink-soft">Trung tâm có thể đã sắp xếp lại danh sách. Bà con tìm lại theo tên thủ tục.</p>
-    <a href={TAB_HASH.procedures} className={buttonPrimary}>Xem tất cả thủ tục</a>
+    <p className="mt-2 mb-4 text-ink-soft">Trung tâm có thể đã sắp xếp lại danh sách. Vui lòng tìm lại theo tên thủ tục.</p>
+    <a href={TAB_HASH.procedures} className={buttonPrimary}>Tìm thủ tục</a>
   </>
 );
 
@@ -304,7 +311,7 @@ export const ProceduresPage: React.FC<ProceduresPageProps> = ({ path, onAsk, onA
   if (!data) {
     content = hasFailed ? (
       <div role="alert" className={`${card} p-5`}>
-        <p className="font-medium mb-4">Chưa tải được danh sách thủ tục. Bà con kiểm tra lại mạng rồi thử lại, hoặc gọi hotline {TRUNG_TAM.hotline}.</p>
+        <p className="font-medium mb-4">Chưa tải được danh sách thủ tục. Vui lòng kiểm tra lại mạng rồi thử lại, hoặc gọi hotline {TRUNG_TAM.hotline}.</p>
         <button type="button" onClick={reload} className={buttonPrimary}>Thử lại</button>
       </div>
     ) : (
@@ -312,9 +319,9 @@ export const ProceduresPage: React.FC<ProceduresPageProps> = ({ path, onAsk, onA
         <Loader2 className="w-6 h-6 text-admin-700 animate-spin" aria-hidden="true" /> Đang tải danh sách thủ tục…
       </p>
     );
-  } else if (isFieldPath(path)) {
+  } else if (SHOW_ALL_PROCEDURES && isFieldPath(path)) {
     content = <FieldView data={data} slug={path[1] ?? ''} />;
-  } else if (path[0]) {
+  } else if (path[0] && !isFieldPath(path)) {
     content = <DetailView key={path[0]} data={data} code={path[0]} onAskAbout={onAskAbout} />;
   } else {
     content = <Landing data={data} onAsk={onAsk} />;

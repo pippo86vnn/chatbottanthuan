@@ -25,8 +25,8 @@ export interface SessionOptions {
   /** Trợ lý nói xong mà bà con im lặng chừng này */
   silenceMs: number;
   onSilence: () => void;
-  /** Bà con lên tiếng */
-  onSpeech?: () => void;
+  /** Bà con lên tiếng. said: phụ đề của lượt đang nói, tới lúc này */
+  onSpeech?: (said: string) => void;
   /** Bà con đáp hai lượt liền mà trợ lý chỉ hỏi lại, không gọi công cụ nào */
   onStuck?: () => void;
   onChange: (state: SessionState) => void;
@@ -121,7 +121,7 @@ export class LiveSession {
 
   async start() {
     try {
-      if (!canTalk) throw new SessionError(`Trình duyệt này không trò chuyện được. Bà con ${this.options.instead}.`);
+      if (!canTalk) throw new SessionError(`Trình duyệt này không trò chuyện được. Vui lòng ${this.options.instead}.`);
       this.audio = prepared ?? openAudio();
       prepared = null;
       document.addEventListener('visibilitychange', this.wake);
@@ -219,15 +219,15 @@ export class LiveSession {
     this.farewell = null;
   }
 
-  private failure = () => `Chưa kết nối được trợ lý. Bà con thử lại sau ít phút, hoặc ${this.options.instead}.`;
+  private failure = () => `Chưa kết nối được trợ lý. Vui lòng thử lại sau ít phút, hoặc ${this.options.instead}.`;
 
   private explain(error: any): string {
     if (error instanceof SessionError) return error.message;
     if (error?.name === 'NotAllowedError') {
-      return `Trang chưa được phép dùng micro. Bà con mở cài đặt trang trên trình duyệt, cho phép Micro rồi thử lại, hoặc ${this.options.instead}.`;
+      return `Trang chưa được phép dùng micro. Vui lòng mở cài đặt trang trên trình duyệt, cho phép Micro rồi thử lại, hoặc ${this.options.instead}.`;
     }
-    if (error?.name === 'NotFoundError') return `Máy này không có micro. Bà con ${this.options.instead}.`;
-    if (error?.name === 'NotReadableError') return 'Micro đang được ứng dụng khác dùng. Bà con tắt ứng dụng đó rồi thử lại.';
+    if (error?.name === 'NotFoundError') return `Máy này không có micro. Vui lòng ${this.options.instead}.`;
+    if (error?.name === 'NotReadableError') return 'Micro đang được ứng dụng khác dùng. Vui lòng tắt ứng dụng đó rồi thử lại.';
     return this.failure();
   }
 
@@ -271,7 +271,7 @@ export class LiveSession {
     socket.onclose = ({ code, reason }) => {
       console.warn(`Cuộc trò chuyện đóng: ${code} ${reason}`);
       if (code === PLANNED_END_CODE) this.end(reason);
-      else this.end(this.state.startedAt ? `Cuộc trò chuyện bị ngắt giữa chừng. Bà con thử lại, hoặc ${this.options.instead}.` : this.failure());
+      else this.end(this.state.startedAt ? `Cuộc trò chuyện bị ngắt giữa chừng. Vui lòng thử lại, hoặc ${this.options.instead}.` : this.failure());
     };
   }
 
@@ -337,13 +337,13 @@ export class LiveSession {
   }
 
   private hear(text: string) {
-    this.options.onSpeech?.();
     this.hasHeard = true;
     if (this.isSaidOld) {
       this.isSaidOld = false;
       this.update({ said: '', reply: this.isReplyOld ? '' : this.state.reply });
     }
     this.update({ said: this.state.said + onlyVietnamese(text) });
+    this.options.onSpeech?.(this.state.said);
     if (this.state.phase === 'listening') this.listen(); // đang nói thì tính lại thời gian im lặng
   }
 

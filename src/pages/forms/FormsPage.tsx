@@ -8,7 +8,7 @@ import { useAnswers, useDrafts } from '../../lib/forms/draft';
 import { applies, RESULT_STEP, REVIEW_STEP } from '../../lib/forms/engine';
 import { canFillHere } from '../../lib/kiosk';
 import { canTalk } from '../../lib/liveSession';
-import { TRUNG_TAM } from '../../lib/trungTam';
+import { CACH_GOI, TRUNG_TAM } from '../../lib/trungTam';
 import { FormIntro, InAppNotice, WayButton } from './FormIntro';
 import { QuestionStep } from './QuestionStep';
 import { ResultStep } from './ResultStep';
@@ -20,14 +20,14 @@ const FormList: React.FC = () => {
   const { answers } = useDrafts();
   return (
     <div className="max-w-2xl mx-auto px-4 py-6 lg:py-10">
-      <h1 className="text-2xl sm:text-3xl font-bold leading-tight">Điền đơn giúp bà con</h1>
-      <p className="mt-1.5">Bà con cho biết cần làm thủ tục gì. Tôi hỏi từng câu, ghi vào tờ khai, rồi bà con in ra và ký.</p>
+      <h1 className="text-2xl sm:text-3xl font-bold leading-tight">Điền đơn cùng Trợ lý AI</h1>
+      <p className="mt-1.5">{CACH_GOI} cho biết cần làm thủ tục gì. Tôi hỏi từng câu rồi ghi vào tờ khai. Xong thì in ra và ký.</p>
       <InAppNotice />
       {canFillHere && canTalk && (
         <div className="mt-5">
-          <WayButton Icon={AudioLines} title="Trò chuyện để điền đơn" note="Tôi hỏi bằng giọng nói, bà con cứ trả lời tự nhiên." className={buttonPrimary} onClick={() => startTalking()} />
+          <WayButton Icon={AudioLines} title="Trò chuyện để điền đơn" note="Tôi hỏi bằng giọng nói, cứ trả lời tự nhiên." className={buttonPrimary} onClick={() => startTalking()} />
           <p className="mt-2.5 text-ink-soft">
-            Tiếng nói của bà con được gửi tới trợ lý AI của Google để nghe và hiểu; Trung tâm không ghi âm, không lưu. Số căn cước, số điện thoại thì bà con bấm trên màn hình, không gửi đi đâu.
+            Tiếng nói được gửi tới trợ lý AI của Google để nghe và hiểu; Trung tâm không ghi âm, không lưu. Số căn cước, số điện thoại thì bấm trên màn hình, không gửi đi đâu.
           </p>
         </div>
       )}
@@ -47,7 +47,7 @@ const FormList: React.FC = () => {
           ))}
         </ul>
         <p className="mt-5 text-ink-soft">
-          Cần mẫu khác thì bà con tìm trong <a href={TAB_HASH.procedures} className="font-medium text-admin-700 underline underline-offset-4">Thủ tục và biểu mẫu</a>.
+          Cần mẫu khác thì tìm trong <a href={TAB_HASH.procedures} className="font-medium text-admin-700 underline underline-offset-4">Thủ tục và biểu mẫu</a>.
         </p>
       </section>
     </div>
@@ -85,7 +85,7 @@ export const FormsPage: React.FC<{ path: string[] }> = ({ path: [formId, step] }
   useEffect(() => {
     if (!info) return;
     const siteTitle = document.title;
-    document.title = `Điền đơn: ${info.name} – ${TRUNG_TAM.phuong}`;
+    document.title = `Điền đơn: ${info.name} – ${TRUNG_TAM.troLy}`;
     return () => {
       document.title = siteTitle;
     };

@@ -29,9 +29,8 @@ export function useFontScale() {
   }, [index]);
 
   return {
-    canDecrease: index > 0,
-    canIncrease: index < SCALES.length - 1,
-    decrease: () => setIndex((i) => Math.max(0, i - 1)),
-    increase: () => setIndex((i) => Math.min(SCALES.length - 1, i + 1)),
+    isLargest: index === SCALES.length - 1,
+    /** Mỗi lần bấm to thêm một nấc; đang to nhất thì về cỡ thường. */
+    changeSize: () => setIndex((i) => (i + 1) % SCALES.length),
   };
 }

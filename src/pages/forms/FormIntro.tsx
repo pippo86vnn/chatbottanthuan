@@ -20,7 +20,7 @@ export const InAppNotice: React.FC = () =>
   appName && (
     <p className="mt-6 flex gap-2.5 p-4 rounded-xl bg-gold/25">
       <TriangleAlert className="w-6 h-6 shrink-0" aria-hidden="true" />
-      <span>Bà con đang mở trang trong {appName} nên có thể không nói được và không tải được tờ khai. Bấm nút ba chấm ở góc màn hình, chọn mở bằng Chrome hoặc Safari.</span>
+      <span>Trang đang mở trong {appName} nên có thể không nói được và không tải được tờ khai. Bấm nút ba chấm ở góc màn hình, chọn mở bằng Chrome hoặc Safari.</span>
     </p>
   );
 
@@ -48,11 +48,11 @@ export const FormIntro: React.FC<{ form: FormDef; info: FormInfo }> = ({ form, i
         <ChevronRight className="w-5 h-5 mx-1 text-ink-soft" aria-hidden="true" />
       </nav>
       <h1 className="text-2xl sm:text-3xl font-bold leading-tight">{form.title}</h1>
-      <p className="mt-2">Tôi hỏi từng câu, bà con trả lời, tôi ghi vào đúng mẫu để bà con in ra và ký.</p>
+      <p className="mt-2">Tôi hỏi từng câu, nghe trả lời rồi ghi vào đúng mẫu. Xong thì in ra và ký.</p>
 
       {isKiosk && (
         <section className={`${card} mt-6 p-5 flex flex-col items-center gap-3 text-center`}>
-          <h2 className="font-semibold text-lg">Quét mã để điền trên điện thoại của bà con</h2>
+          <h2 className="font-semibold text-lg">Quét mã để điền trên điện thoại</h2>
           <QRCodeSVG value={`${window.location.origin}${window.location.pathname}${formHref(form.id)}`} size={224} className="w-56 h-56 max-w-full" title="Mã QR mở trang điền đơn" />
           <p className="text-ink-soft">Mở máy ảnh hoặc Zalo trên điện thoại rồi quét. Điền ở nhà cũng được.</p>
         </section>
@@ -62,7 +62,7 @@ export const FormIntro: React.FC<{ form: FormDef; info: FormInfo }> = ({ form, i
 
       {canFillHere && (
         <div className="mt-6 space-y-3">
-          {isStarted && <p className="font-medium">{step === REVIEW_STEP ? 'Tờ khai này bà con đã ghi xong, còn xem lại.' : 'Bà con đang điền dở tờ khai này.'}</p>}
+          {isStarted && <p className="font-medium">{step === REVIEW_STEP ? 'Tờ khai này đã ghi xong, còn xem lại.' : 'Tờ khai này đang điền dở.'}</p>}
           {step === REVIEW_STEP ? (
             <StepLink formId={form.id} step={step} className={`${buttonPrimary} ${bigButton}`}>
               <FileCheck className="w-6 h-6 shrink-0" aria-hidden="true" /> Xem lại tờ khai
@@ -71,7 +71,7 @@ export const FormIntro: React.FC<{ form: FormDef; info: FormInfo }> = ({ form, i
             <>
               {canTalk && (
                 <WayButton
-                  Icon={AudioLines} title={isStarted ? 'Trò chuyện để điền tiếp' : 'Trò chuyện để điền đơn'} note="Tôi hỏi bằng giọng nói, bà con cứ trả lời tự nhiên."
+                  Icon={AudioLines} title={isStarted ? 'Trò chuyện để điền tiếp' : 'Trò chuyện để điền đơn'} note="Tôi hỏi bằng giọng nói, cứ trả lời tự nhiên."
                   className={buttonPrimary} onClick={() => startTalking(form.id)}
                 />
               )}
@@ -81,7 +81,7 @@ export const FormIntro: React.FC<{ form: FormDef; info: FormInfo }> = ({ form, i
             </>
           )}
           {isStarted && <button type="button" onClick={() => clearAnswers(form.id)} className={`${buttonSecondary} ${bigButton}`}>Làm lại từ đầu</button>}
-          {!canTalk && !appName && <p className="text-ink-soft">Trình duyệt này không trò chuyện được. Muốn nói để điền đơn, bà con mở trang bằng Chrome, Edge hoặc Safari.</p>}
+          {!canTalk && !appName && <p className="text-ink-soft">Trình duyệt này không trò chuyện được. Muốn nói để điền đơn thì mở trang bằng Chrome, Edge hoặc Safari.</p>}
         </div>
       )}
 
@@ -97,8 +97,8 @@ export const FormIntro: React.FC<{ form: FormDef; info: FormInfo }> = ({ form, i
         <section className="mt-8">
           <h2 className={sectionTitle}>Lúc trò chuyện</h2>
           <ul className="space-y-1.5 list-disc pl-6">
-            <li>Câu nào không nhớ, bà con cứ nói “bỏ qua”.</li>
-            <li>Tôi ghi sai thì bà con nói cho tôi sửa, hoặc bấm Sửa trên màn hình.</li>
+            <li>Câu nào không nhớ thì cứ nói “bỏ qua”.</li>
+            <li>Tôi ghi sai thì nói để tôi sửa, hoặc bấm Sửa trên màn hình.</li>
             <li>Mỗi lần trò chuyện tối đa 5 phút. Hết giờ thì bấm “Nói tiếp”, những điều đã ghi vẫn còn.</li>
           </ul>
         </section>
@@ -106,16 +106,16 @@ export const FormIntro: React.FC<{ form: FormDef; info: FormInfo }> = ({ form, i
 
       {canFillHere && (
         <section className="mt-8">
-          <h2 className={sectionTitle}>Thông tin của bà con đi đâu?</h2>
+          <h2 className={sectionTitle}>Thông tin khai ở đây đi đâu?</h2>
           <ul className="space-y-1.5 list-disc pl-6">
-            {canTalk && <li>Khi trò chuyện, tiếng nói và điều bà con kể đi qua máy chủ của Trung tâm tới trợ lý AI của Google để nghe và hiểu. Trung tâm không ghi âm, không lưu lại.</li>}
-            <li>Số căn cước, số điện thoại thì bà con bấm trên màn hình{isKiosk ? '' : ' hoặc quét mã trên thẻ'}. Các số này{isKiosk ? '' : ' và ảnh thẻ'} không gửi đi đâu.</li>
-            <li>Tờ khai chỉ nằm trên máy này. {isKiosk ? 'Bà con đi khỏi là máy tự xóa.' : 'Đóng trang là mất.'}</li>
+            {canTalk && <li>Khi trò chuyện, tiếng nói và câu trả lời đi qua máy chủ của Trung tâm tới trợ lý AI của Google để nghe và hiểu. Trung tâm không ghi âm, không lưu lại.</li>}
+            <li>Số căn cước, số điện thoại thì bấm trên màn hình{isKiosk ? '' : ' hoặc quét mã trên thẻ'}. Các số này{isKiosk ? '' : ' và ảnh thẻ'} không gửi đi đâu.</li>
+            <li>Tờ khai chỉ nằm trên máy này. {isKiosk ? 'Rời khỏi máy một lúc là máy tự xóa.' : 'Đóng trang là mất.'}</li>
             <li>
               Tự bấm và gõ thì câu trả lời không rời khỏi máy.
               {canListen && ' Riêng nút “Bấm để nói” nhờ dịch vụ của Google, Apple hoặc Microsoft đổi tiếng nói thành chữ.'}
             </li>
-            {canTalk && <li>Chỗ đông người thì bà con nên tự gõ, để người bên cạnh không nghe thấy.</li>}
+            {canTalk && <li>Chỗ đông người thì nên tự gõ, để người bên cạnh không nghe thấy.</li>}
           </ul>
         </section>
       )}

@@ -167,7 +167,7 @@ export function listen(onText: (text: string) => void): Listening {
 
 /** Lời báo khi không nghe được, kèm việc bà con cần làm. */
 export const MIC_PROBLEMS: Record<MicProblem, string> = {
-  blocked: 'Máy chưa cho phép dùng micro. Bà con cho phép micro trong cài đặt của trình duyệt.',
+  blocked: 'Máy chưa cho phép dùng micro, có thể mở lại trong cài đặt của trình duyệt.',
   'no-mic': 'Máy này không có micro, hoặc ứng dụng khác đang dùng micro.',
   offline: 'Mạng yếu nên tôi chưa nghe được.',
   failed: 'Micro chưa dùng được lúc này.',

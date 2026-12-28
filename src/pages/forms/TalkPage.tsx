@@ -50,9 +50,9 @@ const CallPanel: React.FC<CallPanelProps> = ({ talk: { state, isActive, bars, st
 
   const title = !state ? 'Trò chuyện để điền đơn' : isMicOff ? 'Micro đang tắt' : hasFailed ? 'Chưa trò chuyện được' : TITLES[phase];
   const hint = !state
-    ? isStarted ? 'Những điều đã ghi vẫn còn trên máy.' : 'Tôi hỏi từng câu, bà con trả lời, tôi ghi vào tờ khai.'
-    : isActive && isMuted ? 'Bà con bấm trên tờ khai, xong tôi hỏi tiếp.'
-    : phase === 'connecting' ? 'Máy hỏi quyền dùng micro thì bà con bấm Cho phép.'
+    ? isStarted ? 'Những điều đã ghi vẫn còn trên máy.' : 'Tôi hỏi từng câu, nghe trả lời rồi ghi vào tờ khai.'
+    : isActive && isMuted ? 'Bấm giúp tôi trên tờ khai, xong tôi hỏi tiếp.'
+    : phase === 'connecting' ? 'Máy hỏi quyền dùng micro thì bấm Cho phép.'
     : state.notice;
 
   return (
@@ -77,7 +77,7 @@ const CallPanel: React.FC<CallPanelProps> = ({ talk: { state, isActive, bars, st
         {/* Đang mời bà con bấm thì câu hỏi đã hiện ngay ô bấm: điện thoại ẩn phụ đề, nhường chỗ cho ô đó và bàn phím */}
         {isActive && state && (state.reply || state.said) && (
           <div ref={captions} tabIndex={0} role="group" aria-label="Phụ đề" className={`relative mt-3 max-h-[24dvh] overflow-y-auto sm:landscape:max-h-none sm:landscape:min-h-24 sm:landscape:flex-1 ${isMuted ? 'max-sm:hidden' : ''}`}>
-            {state.said && <p className="text-admin-100"><span className="sr-only">Bà con nói: </span>“{state.said.trim()}”</p>}
+            {state.said && <p className="text-admin-100"><span className="sr-only">Tôi nghe được: </span>“{state.said.trim()}”</p>}
             {state.reply && <p className="mt-1 text-xl font-medium leading-snug">{state.reply}</p>}
           </div>
         )}
@@ -111,12 +111,12 @@ const FormPicker: React.FC<{ talk: Talk; suggestedId?: string }> = ({ talk, sugg
       </a>
     )}
     <h2 className={sectionTitle}>Các tờ khai tôi điền được</h2>
-    <p className="mb-3">{talk.isActive ? 'Bà con nói tên thủ tục, hoặc bấm chọn.' : 'Bà con bấm chọn một tờ khai.'}</p>
+    <p className="mb-3">{talk.isActive ? 'Nói tên thủ tục, hoặc bấm chọn.' : 'Bấm chọn một tờ khai.'}</p>
     <ul className="grid grid-cols-1 gap-2.5">
       {FORM_LIST.map(({ id, name, purpose }) => (
         <li key={id}>
           <button type="button" onClick={() => talk.choose(id)} className={`w-full px-4 py-3 rounded-xl border-2 text-left hover:border-admin-700 ${id === suggestedId ? 'border-admin-500 bg-admin-50' : 'border-line bg-white'}`}>
-            {id === suggestedId && <span className="block font-medium text-admin-700">Bà con vừa chọn</span>}
+            {id === suggestedId && <span className="block font-medium text-admin-700">Tờ khai vừa chọn</span>}
             <span className="block font-semibold text-lg leading-snug">{name}</span>
             <span className="block text-ink-soft">{purpose}</span>
           </button>
@@ -179,7 +179,7 @@ const TalkSheet: React.FC<TalkSheetProps> = ({ form, answers, talk, onEdit, scan
   return (
     <div ref={scroller} className="relative flex-1 min-h-0 overflow-y-auto scroll-smooth motion-reduce:scroll-auto">
       <div className="max-w-2xl mx-auto px-4 pt-5 pb-8">
-        <h2 className="text-2xl font-bold leading-tight">{current ? info.name : 'Bà con xem lại giúp tôi'}</h2>
+        <h2 className="text-2xl font-bold leading-tight">{current ? info.name : 'Vui lòng xem lại tờ khai'}</h2>
         <p className="mt-1 mb-5 text-ink-soft">
           {current
             ? `Đã trả lời ${done} trên ${total} câu.`
@@ -198,7 +198,7 @@ const TalkSheet: React.FC<TalkSheetProps> = ({ form, answers, talk, onEdit, scan
                 <TypedAnswer question={current} answers={answers} labelId={labelId} isTalking autoFocus={false} onSave={save} />
               ) : !isScanning && (
                 <div className="space-y-3">
-                  {isActive && <p className="flex items-center gap-2 font-medium"><Mic className="w-6 h-6 shrink-0 text-jade" aria-hidden="true" /> Bà con nói, tôi ghi vào tờ khai.</p>}
+                  {isActive && <p className="flex items-center gap-2 font-medium"><Mic className="w-6 h-6 shrink-0 text-jade" aria-hidden="true" /> Cứ nói, tôi ghi vào tờ khai.</p>}
                   {current.kind === 'choice' && (
                     <AnswerInput
                       question={current} value="" onChoose={save} isOther={false} onOther={() => onEdit(current, true)} autoFocus={false}

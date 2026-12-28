@@ -4,7 +4,7 @@ import { getSessionId } from '../config';
 import { ChatImage, prepareImage } from '../lib/image';
 import { isKiosk } from '../lib/kiosk';
 import { Slip } from '../lib/procedures';
-import { TRUNG_TAM } from '../lib/trungTam';
+import { CACH_GOI, TRUNG_TAM } from '../lib/trungTam';
 import { useVoiceChat } from '../hooks/useVoiceChat';
 import { AnswerRating } from './AnswerRating';
 import { AnswerText } from './AnswerText';
@@ -51,7 +51,7 @@ const Thinking: React.FC = () => {
         <span className="w-2 h-2 rounded-full bg-admin-600 animate-bounce [animation-delay:0.2s]" />
         <span className="w-2 h-2 rounded-full bg-admin-600 animate-bounce [animation-delay:0.4s]" />
       </span>
-      {isSlow ? 'Câu này cần tra cứu thêm, bà con chờ tôi chút nữa…' : 'Đang tra cứu, bà con chờ một chút…'}
+      {isSlow ? 'Câu này cần tra cứu thêm, xin chờ tôi chút nữa…' : 'Đang tra cứu, xin chờ một chút…'}
     </p>
   );
 };
@@ -84,10 +84,10 @@ async function requestAnswer(turn: Turn, previous: Turn[]): Promise<Partial<Turn
     }
     // Server đã trả thông báo tiếng Việt đầy đủ (quá tải, ảnh quá lớn...): hiển thị nguyên văn
     if (data.error) return { status: 'error', reply: data.error };
-    return { status: 'error', reply: `Máy chủ đang bận nên tôi chưa trả lời được. Bà con thử lại sau ít phút, hoặc gọi hotline ${TRUNG_TAM.hotline}.` };
+    return { status: 'error', reply: `Máy chủ đang bận nên tôi chưa trả lời được. Vui lòng thử lại sau ít phút, hoặc gọi hotline ${TRUNG_TAM.hotline}.` };
   } catch (err) {
     console.error('Lỗi gửi câu hỏi:', err);
-    return { status: 'error', reply: `Chưa kết nối được. Bà con kiểm tra lại mạng rồi thử lại, hoặc gọi hotline ${TRUNG_TAM.hotline}.` };
+    return { status: 'error', reply: `Chưa kết nối được. Vui lòng kiểm tra lại mạng rồi thử lại, hoặc gọi hotline ${TRUNG_TAM.hotline}.` };
   }
 }
 
@@ -148,7 +148,7 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ isVisible, ref }) 
     ask: (question) => ask(question),
     showSlip: (slip) => {
       if (lastTurn?.slip?.code === slip.code) mustScroll.current = true;
-      else addSlips([slip], 'Bà con muốn hỏi thêm điều gì về thủ tục này?');
+      else addSlips([slip], `${CACH_GOI} muốn hỏi thêm điều gì về thủ tục này?`);
     },
   }));
 
@@ -275,7 +275,7 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ isVisible, ref }) 
       <section className="bg-admin-500">
         <div className="max-w-5xl mx-auto px-4 pt-6 pb-5 lg:pt-9 lg:pb-8">
           {/* Chữ trắng trên cam đất chỉ đủ rõ khi to và đậm (từ 1.17rem), đừng thu nhỏ hai dòng này */}
-          <h1 className="text-[1.6rem] sm:text-3xl font-bold leading-tight tracking-tight text-balance text-white">Bà con cần làm thủ tục gì?</h1>
+          <h1 className="text-[1.6rem] sm:text-3xl font-bold leading-tight tracking-tight text-balance text-white"><span className="whitespace-nowrap">{CACH_GOI}</span> cần làm thủ tục gì?</h1>
           <p className="mt-1.5 mb-4 text-[1.2rem] font-bold leading-snug text-white">Trợ lý AI chỉ rõ giấy tờ, thời gian, lệ phí và nơi nộp.</p>
           {composer}
           <div className="grid gap-2 mt-2.5 grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))]">
@@ -291,7 +291,7 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ isVisible, ref }) 
             )}
             <button type="button" onClick={() => setIsCalling(true)} className={goldButton}>
               <Headset className="w-6 h-6 shrink-0" aria-hidden="true" />
-              Gọi trợ lý AI
+              Gọi Trợ lý AI
             </button>
           </div>
         </div>
@@ -303,11 +303,12 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ isVisible, ref }) 
             Không nhập số CCCD, số tài khoản. {!isKiosk && 'Khi gửi ảnh giấy tờ, hãy che thông tin không cần thiết. '}Nội dung được lưu để cải thiện hỗ trợ.
           </p>
           <div className="mb-7"><FormFillBanner /></div>
-          <HomeTopics onAsk={ask} />
+          <HomeTopics />
         </div>
 
         {!isKiosk && (
-          <aside className="lg:col-start-2 lg:row-start-1 lg:row-span-2">
+          // Điện thoại đã có mục Liên hệ ở thanh dưới, chỉ màn hình rộng mới còn chỗ cho khung này
+          <aside className="hidden lg:block lg:col-start-2 lg:row-start-1 lg:row-span-2">
             <ContactCard title="Đến trực tiếp" />
           </aside>
         )}
@@ -369,7 +370,7 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ isVisible, ref }) 
             <SquarePen className="w-5 h-5" aria-hidden="true" /> Hỏi việc khác
           </button>
           <button type="button" onClick={() => setIsCalling(true)} className="flex items-center gap-2 min-h-11 px-2 rounded-lg hover:bg-admin-50">
-            <Headset className="w-5 h-5" aria-hidden="true" /> Gọi trợ lý AI
+            <Headset className="w-5 h-5" aria-hidden="true" /> Gọi Trợ lý AI
           </button>
         </div>
       </div>
@@ -381,7 +382,7 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ isVisible, ref }) 
             <div key={turn.id} ref={turn === lastTurn ? lastTurnRef : undefined} className="space-y-4">
               {!turn.isLocal && (
                 <div className="ml-auto w-fit max-w-[85%] bg-admin-700 text-white px-4 py-2.5 rounded-2xl rounded-br-sm">
-                  <span className="sr-only">Bà con hỏi: </span>
+                  <span className="sr-only">Câu hỏi: </span>
                   {turn.image && (
                     <img src={`data:${turn.image.mimeType};base64,${turn.image.data}`} alt="Ảnh giấy tờ đã gửi" className="max-h-48 rounded-lg object-contain my-1.5" />
                   )}
@@ -416,7 +417,7 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({ isVisible, ref }) 
         <LiveVoiceCall
           onClose={(slips) => {
             setIsCalling(false);
-            if (slips.length > 0) addSlips(slips, 'Đây là phiếu hướng dẫn của thủ tục bà con vừa hỏi trong cuộc gọi.');
+            if (slips.length > 0) addSlips(slips, 'Đây là phiếu hướng dẫn của thủ tục vừa hỏi trong cuộc gọi.');
           }}
         />
       )}

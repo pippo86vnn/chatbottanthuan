@@ -1,5 +1,6 @@
 import { addresseeQuestion, copiesQuestion, personQuestions, phoneQuestion, RELATION_DROP } from './people';
 import { Answers, FormDef, Question, When } from './types';
+import { CACH_GOI } from '../trungTam';
 
 const extras = { residence: true, ethnicity: true, nationality: true } as const;
 
@@ -58,7 +59,7 @@ export const xacNhanHonNhan: FormDef = {
   ],
   questions: [
     {
-      id: 'cho-ai', group: 'nyc', kind: 'choice', label: 'Xin giấy cho', ask: 'Bà con xin giấy này cho ai?', skip: false,
+      id: 'cho-ai', group: 'nyc', kind: 'choice', label: 'Xin giấy cho', ask: `${CACH_GOI} xin giấy này cho ai?`, skip: false,
       choices: [
         { value: 'ban-than', label: 'Cho chính tôi', heard: ['cho tôi', 'chính tôi', 'bản thân', 'chính mình', 'cho mình'], heardAlone: ['tôi', 'mình'] },
         {
@@ -67,9 +68,9 @@ export const xacNhanHonNhan: FormDef = {
         },
       ],
     },
-    ...personQuestions({ key: 'nyc', group: 'nyc', who: 'Bà con', extras: { gender: isSelf, residence: true, ethnicity: isSelf, nationality: isSelf } }),
+    ...personQuestions({ key: 'nyc', group: 'nyc', who: CACH_GOI, extras: { gender: isSelf, residence: true, ethnicity: isSelf, nationality: isSelf } }),
     {
-      id: 'nyc-quan-he', group: 'nyc', kind: 'choice', label: 'Quan hệ với người được xác nhận', ask: 'Bà con là gì của người được xác nhận?', isRequired: true, when: isForOther,
+      id: 'nyc-quan-he', group: 'nyc', kind: 'choice', label: 'Quan hệ với người được xác nhận', ask: `${CACH_GOI} là gì của người được xác nhận?`, isRequired: true, when: isForOther,
       choices: ['Cha', 'Mẹ', 'Con', 'Anh, chị, em ruột', 'Người được ủy quyền'].map((name) => ({ value: name, label: name })),
       other: 'Quan hệ khác', drop: RELATION_DROP,
     },
@@ -79,7 +80,7 @@ export const xacNhanHonNhan: FormDef = {
     }),
     {
       id: 'tinh-trang', group: 'hn', kind: 'choice', label: 'Tình trạng hiện nay',
-      ask: (a) => (isForOther(a) ? 'Hiện nay người đó đã kết hôn chưa?' : 'Hiện nay bà con đã kết hôn chưa?'),
+      ask: (a) => (isForOther(a) ? 'Hiện nay người đó đã kết hôn chưa?' : `Hiện nay ${CACH_GOI} đã kết hôn chưa?`),
       choices: [
         { value: 'chua', label: 'Chưa kết hôn lần nào', heard: ['chưa', 'độc thân', ...['chưa có', 'không có', 'chưa'].flatMap((no) => [`${no} vợ`, `${no} chồng`, `${no} gia đình`]), 'chưa kết hôn', 'chưa cưới', 'chưa lập gia đình', 'chưa từng', 'chưa đăng ký'] },
         { value: 'dang', label: 'Đang có vợ hoặc chồng', heard: ['có vợ', 'có chồng', 'đang có vợ', 'đang có chồng', 'đang có gia đình', 'chưa ly hôn'], heardAlone: ['đang có', 'đang', 'còn'] },
@@ -90,7 +91,7 @@ export const xacNhanHonNhan: FormDef = {
       clarify: 'Hiện đang có vợ hoặc chồng, đã ly hôn, hay vợ chồng đã mất?',
     },
     {
-      id: 'hn-ghi', group: 'hn', kind: 'text', label: 'Nội dung ghi trên tờ khai', ask: 'Bà con muốn xác nhận nội dung nào?', isRequired: true, maxLength: 300, when: status('khac'),
+      id: 'hn-ghi', group: 'hn', kind: 'text', label: 'Nội dung ghi trên tờ khai', ask: `${CACH_GOI} muốn xác nhận nội dung nào?`, isRequired: true, maxLength: 300, when: status('khac'),
       hint: 'Ví dụ: Không đăng ký kết hôn với ai trong thời gian cư trú tại phường Tân Thuận, từ ngày 01/01/2015 đến ngày 01/01/2020.',
     },
     { id: 'vc-la', group: 'hn', kind: 'choice', label: 'Đang có', ask: 'Đang có vợ hay đang có chồng?', when: status('dang'), isRequired: true, choices: [{ value: 'vợ', label: 'Vợ' }, { value: 'chồng', label: 'Chồng' }] },
@@ -109,7 +110,7 @@ export const xacNhanHonNhan: FormDef = {
     { id: 'mat-noi', group: 'hn', kind: 'text', label: 'Nơi cấp giấy chứng tử', ask: 'Giấy đó do nơi nào cấp?', hint: 'Ví dụ: UBND phường Tân Thuận.', isPlace: true, maxLength: 60, skip: 'Không nhớ', when: status('goa') },
     { id: 'mat-ngay', group: 'hn', kind: 'date', label: 'Ngày cấp giấy chứng tử', ask: 'Giấy đó cấp ngày nào?', skip: 'Không nhớ', when: status('goa') },
     {
-      id: 'muc-dich', group: 'md', kind: 'choice', label: 'Mục đích', ask: 'Bà con xin giấy để làm gì?', isRequired: true, skip: false,
+      id: 'muc-dich', group: 'md', kind: 'choice', label: 'Mục đích', ask: `${CACH_GOI} xin giấy để làm gì?`, isRequired: true, skip: false,
       choices: [
         { value: 'ket-hon', label: 'Đăng ký kết hôn', heard: ['kết hôn', 'cưới'] },
         { value: 'Bổ sung hồ sơ mua bán, chuyển nhượng nhà đất', label: 'Mua bán, chuyển nhượng nhà đất', heard: ['mua bán', 'nhà đất', 'mua nhà', 'bán nhà', 'mua đất', 'bán đất', 'chuyển nhượng'] },

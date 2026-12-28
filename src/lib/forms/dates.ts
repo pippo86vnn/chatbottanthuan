@@ -26,17 +26,17 @@ export function dateNumber(value: string): number {
 /** Lời báo cho bà con khi ngày ghi chưa đúng, null là đúng. */
 export function dateProblem(parts: DateParts, allowsYearOnly = false, today = new Date()): string | null {
   const { day, month, year } = parts;
-  if (!year) return 'Bà con ghi thêm năm.';
+  if (!year) return 'Vui lòng ghi thêm năm.';
   if (!/^\d{4}$/.test(year)) return 'Năm ghi đủ 4 số, ví dụ 1985.';
-  if (Number(year) < 1900) return 'Năm này chưa đúng. Bà con xem lại.';
+  if (Number(year) < 1900) return 'Năm này chưa đúng. Vui lòng xem lại.';
   if (!day && !month) {
-    if (!allowsYearOnly) return 'Bà con ghi đủ ngày và tháng.';
-    return Number(year) > today.getFullYear() ? 'Năm này chưa tới. Bà con xem lại.' : null;
+    if (!allowsYearOnly) return 'Vui lòng ghi đủ ngày và tháng.';
+    return Number(year) > today.getFullYear() ? 'Năm này chưa tới. Vui lòng xem lại.' : null;
   }
-  if (!day || !month) return allowsYearOnly ? 'Bà con ghi đủ cả ngày và tháng, hoặc chỉ ghi năm.' : 'Bà con ghi đủ ngày và tháng.';
+  if (!day || !month) return allowsYearOnly ? 'Vui lòng ghi đủ cả ngày và tháng, hoặc chỉ ghi năm.' : 'Vui lòng ghi đủ ngày và tháng.';
   const date = new Date(Number(year), Number(month) - 1, Number(day));
-  if (date.getMonth() !== Number(month) - 1 || date.getDate() !== Number(day)) return 'Không có ngày này trong lịch. Bà con xem lại.';
-  if (date > today) return 'Ngày này chưa tới. Bà con xem lại.';
+  if (date.getMonth() !== Number(month) - 1 || date.getDate() !== Number(day)) return 'Không có ngày này trong lịch. Vui lòng xem lại.';
+  if (date > today) return 'Ngày này chưa tới. Vui lòng xem lại.';
   return null;
 }
 

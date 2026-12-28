@@ -30,7 +30,7 @@ export const FormSheet: React.FC<FormSheetProps> = ({ form, answers, isPartial, 
           <h2 className="flex gap-2.5 font-semibold text-lg">
             <TriangleAlert className="w-6 h-6 mt-0.5 shrink-0" aria-hidden="true" /> Còn {missing.length} mục chưa ghi
           </h2>
-          <p className="mt-1">Bà con ghi nốt ở đây, hoặc in ra rồi viết tay vào chỗ chấm.</p>
+          <p className="mt-1">Ghi nốt ở đây, hoặc in ra rồi viết tay vào chỗ chấm.</p>
           <ul className="mt-2">
             {missing.map((question) => (
               <li key={question.id}>

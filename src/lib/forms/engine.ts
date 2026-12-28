@@ -91,10 +91,10 @@ export function cardWarning(card: string, birthday: string, gender?: string): st
   const code = Number(card[3]); // 0, 1: sinh 1900 đến 1999; 2, 3: sinh 2000 đến 2099; số lẻ là nữ
   const year = birthday.slice(-4);
   if (year && (String(19 + Math.floor(code / 2)) !== year.slice(0, 2) || card.slice(4, 6) !== year.slice(2))) {
-    return `Số này không khớp với năm sinh ${year}. Bà con xem lại số căn cước và ngày sinh.`;
+    return `Số này không khớp với năm sinh ${year}. Vui lòng xem lại số căn cước và ngày sinh.`;
   }
   if (gender && (code % 2 === 1 ? 'Nữ' : 'Nam') !== gender) {
-    return `Đây là số căn cước của ${gender === 'Nữ' ? 'nam' : 'nữ'}. Bà con xem lại có cầm nhầm thẻ không.`;
+    return `Đây là số căn cước của ${gender === 'Nữ' ? 'nam' : 'nữ'}. Vui lòng xem lại có cầm nhầm thẻ không.`;
   }
   return null;
 }
@@ -118,14 +118,14 @@ export function readAnswer(question: Question, raw: string): { value: string } |
   const digits = text.replace(/\D/g, '');
   switch (question.kind) {
     case 'name':
-      return /\d/.test(text) ? { problem: 'Họ tên không có chữ số. Bà con xem lại.' } : { value: tidyName(text) };
+      return /\d/.test(text) ? { problem: 'Họ tên không có chữ số. Vui lòng xem lại.' } : { value: tidyName(text) };
     case 'date': {
       const parts = datePartsOf(raw);
       const problem = dateProblem(parts, question.allowsYearOnly);
       return problem ? { problem } : { value: joinDate(parts) };
     }
     case 'card':
-      return digits.length === 12 ? { value: digits } : { problem: `Số căn cước có 12 số, bà con mới ghi ${digits.length} số.` };
+      return digits.length === 12 ? { value: digits } : { problem: `Số căn cước có 12 số, ở đây mới có ${digits.length} số.` };
     case 'phone': {
       const phone = digits.replace(/^84(?=\d{9}$)/, '0');
       return /^0\d{9,10}$/.test(phone) ? { value: phone } : { problem: 'Số điện thoại bắt đầu bằng số 0 và có 10 số.' };

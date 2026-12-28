@@ -78,7 +78,7 @@ const CopyList: React.FC<{ form: FormDef }> = ({ form }) => {
                 </button>
                 {last?.id === question.id && !last.isCopied && (
                   <span role="alert" className="basis-full pb-2 pr-2.5 text-alert">
-                    Máy này không cho chép. Bà con nhấn giữ vào dòng chữ ở trên rồi chọn Sao chép.
+                    Máy này không cho chép. Hãy nhấn giữ vào dòng chữ ở trên rồi chọn Sao chép.
                   </span>
                 )}
               </li>
@@ -139,12 +139,12 @@ export const ResultStep: React.FC<{ form: FormDef; info: FormInfo }> = ({ form, 
         <div className="mt-5 space-y-3">
           {!result && (
             <p role="status" data-busy className="flex items-center gap-3 py-4 text-lg">
-              <Loader2 className="w-7 h-7 shrink-0 text-admin-700 animate-spin" aria-hidden="true" /> Đang điền vào mẫu, bà con chờ một chút…
+              <Loader2 className="w-7 h-7 shrink-0 text-admin-700 animate-spin" aria-hidden="true" /> Đang điền vào mẫu, xin chờ một chút…
             </p>
           )}
           {result === 'failed' && (
             <div role="alert" className={`${card} p-5`}>
-              <p className="mb-4 font-medium">Bà con kiểm tra lại mạng rồi thử lại. Các câu trả lời vẫn còn trên máy.</p>
+              <p className="mb-4 font-medium">Vui lòng kiểm tra lại mạng rồi thử lại. Các câu trả lời vẫn còn trên máy.</p>
               <button type="button" onClick={retry} className={buttonPrimary}>Thử lại</button>
             </div>
           )}
@@ -180,7 +180,7 @@ export const ResultStep: React.FC<{ form: FormDef; info: FormInfo }> = ({ form, 
           <ol className="space-y-2 list-decimal pl-6">
             {form.isSubmittedOnline ? (
               <>
-                <li>Trung tâm nhận thủ tục này trên Cổng Dịch vụ công. {isKiosk ? 'Bà con cầm tờ khai vừa in, nhờ cán bộ tại quầy chỉ cách nhập.' : 'Bà con mở Cổng, rồi chép từng mục ở danh sách dưới đây sang.'}</li>
+                <li>Trung tâm nhận thủ tục này trên Cổng Dịch vụ công. {isKiosk ? 'Cầm tờ khai vừa in, nhờ cán bộ tại quầy chỉ cách nhập.' : 'Mở Cổng, rồi chép từng mục ở danh sách dưới đây sang.'}</li>
                 <li>Gửi kèm ảnh các giấy tờ ghi trong {slipLink}.</li>
                 <li>Cần nộp giấy thì in tờ khai ra giấy A4, ký tên và ghi ngày ở cuối.</li>
               </>
@@ -193,7 +193,7 @@ export const ResultStep: React.FC<{ form: FormDef; info: FormInfo }> = ({ form, 
             )}
             {form.reminder && <li>{form.reminder}</li>}
           </ol>
-          <p className="mt-3">Chưa rõ chỗ nào, bà con gọi <a href={TRUNG_TAM.hotlineTel} className="font-medium text-admin-700 underline underline-offset-4 whitespace-nowrap">{TRUNG_TAM.hotline}</a>.</p>
+          <p className="mt-3">Chưa rõ chỗ nào thì gọi <a href={TRUNG_TAM.hotlineTel} className="font-medium text-admin-700 underline underline-offset-4 whitespace-nowrap">{TRUNG_TAM.hotline}</a>.</p>
         </section>
 
         {form.isSubmittedOnline && !isKiosk && (
@@ -212,8 +212,8 @@ export const ResultStep: React.FC<{ form: FormDef; info: FormInfo }> = ({ form, 
         <section className="mt-8 pt-6 border-t border-line">
           <p className="mb-3 text-ink-soft">
             {isKiosk
-              ? 'In xong, bà con bấm nút dưới đây để người sau không thấy thông tin của mình.'
-              : 'Thông tin vừa ghi vẫn còn trên máy này cho tới khi bà con đóng trang. Dùng máy chung với người khác thì xóa đi sau khi xong.'}
+              ? 'In xong thì bấm nút dưới đây để người sau không thấy thông tin của mình.'
+              : 'Thông tin vừa ghi vẫn còn trên máy này cho tới khi đóng trang. Dùng máy chung với người khác thì xóa đi sau khi xong.'}
           </p>
           <ClearAnswers form={form} />
         </section>

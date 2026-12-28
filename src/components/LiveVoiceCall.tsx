@@ -19,10 +19,10 @@ const TITLES: Record<SessionPhase, string> = {
 };
 
 const HINTS: Record<SessionPhase, string> = {
-  connecting: 'Máy hỏi quyền dùng micro thì bà con bấm Cho phép.',
-  listening: 'Bà con cứ nói tự nhiên, ví dụ: “Tôi muốn làm khai sinh cho con”.',
-  thinking: 'Bà con chờ tôi một chút.',
-  speaking: 'Muốn hỏi thêm, bà con cứ nói chen vào.',
+  connecting: 'Máy hỏi quyền dùng micro thì bấm Cho phép.',
+  listening: 'Cứ nói tự nhiên, ví dụ: “Tôi muốn làm khai sinh cho con”.',
+  thinking: 'Xin chờ tôi một chút.',
+  speaking: 'Muốn hỏi thêm thì cứ nói chen vào.',
   ended: '',
 };
 
@@ -64,14 +64,14 @@ export const LiveVoiceCall: React.FC<{ onClose: (slips: Slip[]) => void }> = ({ 
   return (
     <dialog
       ref={dialogRef}
-      aria-label="Gọi trợ lý AI"
+      aria-label="Gọi Trợ lý AI"
       data-busy={hasEnded ? undefined : true}
       onClose={() => onClose(slips)} // phím Esc, nút Quay lại của Android
       className="w-full h-dvh max-w-none max-h-none m-0 bg-admin-800 text-white backdrop:bg-admin-800 [--focus-ring:var(--color-gold)]"
     >
-      <div className="min-h-full max-w-xl mx-auto px-5 py-6 flex flex-col items-center justify-between gap-6 text-center">
+      <div className="min-h-full max-w-xl mx-auto px-5 pt-6 flex flex-col items-center justify-between gap-3 text-center">
         <p className="text-admin-100">
-          Trợ lý AI {TRUNG_TAM.phuong}
+          {TRUNG_TAM.troLy}
           <span className="block tabular-nums">{clock ? `Đã gọi ${clock}, tối đa 5 phút` : '\u00a0'}</span>
         </p>
 
@@ -81,12 +81,12 @@ export const LiveVoiceCall: React.FC<{ onClose: (slips: Slip[]) => void }> = ({ 
             <p className="mt-2 text-lg text-admin-100">{hasEnded ? notice : HINTS[phase]}</p>
           </div>
 
-          {!hasEnded && <VoiceBars ref={barsRef} phase={phase} />}
+          {!hasEnded && <VoiceBars ref={barsRef} phase={phase} className="[@media(max-height:45rem)]:[--size:3rem]" />}
 
           {(said || reply) && (
             <div ref={captionRef} className="relative w-full max-h-[34dvh] overflow-y-auto rounded-xl bg-admin-900 px-5 py-4 text-left space-y-3 text-lg leading-relaxed">
-              {said && <p><span className="block text-sm text-admin-200">Bà con nói</span>{said}</p>}
-              {reply && <p><span className="block text-sm text-admin-200">Trợ lý trả lời</span>{reply}</p>}
+              {said && <p><span className="block text-sm text-admin-200">Tôi nghe được</span>{said}</p>}
+              {reply && <p><span className="block text-sm text-admin-200">Tôi trả lời</span>{reply}</p>}
             </div>
           )}
 
@@ -98,7 +98,8 @@ export const LiveVoiceCall: React.FC<{ onClose: (slips: Slip[]) => void }> = ({ 
           )}
         </div>
 
-        <div className="flex flex-wrap justify-center gap-3">
+        {/* Dính ở đáy: điện thoại màn hình thấp vẫn luôn thấy nút kết thúc */}
+        <div className="sticky bottom-0 self-stretch -mx-5 px-5 pt-3 pb-6 bg-admin-800 flex flex-wrap justify-center gap-3">
           {form && (
             <button
               type="button"

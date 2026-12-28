@@ -24,7 +24,7 @@ export function useVoiceChat(typeInstead = 'gõ câu hỏi') {
     current.current = null;
     setIsRecording(false);
     if (text) setFinalTranscript(text);
-    else setVoiceError(problem ? `${MIC_PROBLEMS[problem]} Bà con ${typeInstead} giúp tôi.` : 'Chưa nghe rõ. Bấm micro rồi nói lại gần máy hơn.');
+    else setVoiceError(problem ? `${MIC_PROBLEMS[problem]} Vui lòng ${typeInstead}.` : 'Chưa nghe rõ. Bấm micro rồi nói lại gần máy hơn.');
   };
 
   /** Dừng nghe: phần đã nghe được coi như câu hoàn chỉnh. */

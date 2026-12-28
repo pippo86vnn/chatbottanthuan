@@ -25,22 +25,22 @@ export const xayDung: FormDef = {
     { id: 'gui', title: 'Giấy tờ gửi kèm' },
   ],
   questions: [
-    { id: 'chu-quet', group: 'chu', kind: 'scan', label: 'Quét thẻ căn cước', person: 'chu', ask: 'Bà con có thẻ căn cước của chủ nhà ở đây không?', skip: false, isAsked: isScanAsked('chu') },
+    { id: 'chu-quet', group: 'chu', kind: 'scan', label: 'Quét thẻ căn cước', person: 'chu', ask: 'Có thẻ căn cước của chủ nhà ở đây không?', skip: false, isAsked: isScanAsked('chu') },
     {
       id: 'chu-ten', group: 'chu', kind: 'name', label: 'Tên chủ nhà', ask: 'Họ và tên đầy đủ của chủ nhà là gì?', hint: 'Người đứng tên trên giấy tờ đất.', isRequired: true,
       isAsked: (a) => a['chu-quet'] !== 'xong' || !has(a, 'chu-ten'),
     },
     {
-      id: 'chu-so', group: 'chu', kind: 'card', label: 'Số căn cước', ask: 'Số căn cước của chủ nhà?', hint: '12 số in trên thẻ, bà con bấm giúp tôi.', person: 'chu', isRequired: true,
+      id: 'chu-so', group: 'chu', kind: 'card', label: 'Số căn cước', ask: 'Số căn cước của chủ nhà?', hint: 'Bấm đủ 12 số in trên thẻ.', person: 'chu', isRequired: true,
       isAsked: (a) => a['chu-quet'] !== 'xong' || !has(a, 'chu-so'),
     },
     { id: 'sdt', group: 'chu', kind: 'phone', label: 'Số điện thoại', ask: 'Số điện thoại của chủ nhà?', isRequired: true },
     { id: 'dd-co', group: 'chu', kind: 'choice', label: 'Có người đại diện', ask: 'Có người khác đứng ra làm đơn thay chủ nhà không?', skip: false, choices: YES_NO },
     { id: 'dd-ten', group: 'chu', kind: 'name', label: 'Người đại diện', ask: 'Họ và tên của người đại diện là gì?', isRequired: true, when: hasRepresentative },
     { id: 'dd-chuc-vu', group: 'chu', kind: 'text', label: 'Chức vụ', ask: 'Người đại diện giữ chức vụ gì?', hint: 'Người nhà đứng ra làm thay thì bỏ qua.', maxLength: 40, skip: 'Không có', when: hasRepresentative },
-    { id: 'dd-so', group: 'chu', kind: 'card', label: 'Số căn cước người đại diện', ask: 'Số căn cước của người đại diện?', hint: '12 số in trên thẻ, bà con bấm giúp tôi.', when: hasRepresentative, isRequired: true },
+    { id: 'dd-so', group: 'chu', kind: 'card', label: 'Số căn cước người đại diện', ask: 'Số căn cước của người đại diện?', hint: 'Bấm đủ 12 số in trên thẻ.', when: hasRepresentative, isRequired: true },
 
-    { id: 'dat-lo', group: 'dat', kind: 'text', label: 'Lô đất số', ask: 'Thửa đất số mấy?', hint: 'Xem trên sổ hồng, ghi cả tờ bản đồ. Ví dụ: 125, tờ bản đồ số 18.', maxLength: 40, isRequired: true, say: 'Thửa đất số mấy, tờ bản đồ số mấy? Bà con xem trên sổ hồng.', drop: /^(?:(?:lô|thửa|đất|số|là)\s+)+/i },
+    { id: 'dat-lo', group: 'dat', kind: 'text', label: 'Lô đất số', ask: 'Thửa đất số mấy?', hint: 'Xem trên sổ hồng, ghi cả tờ bản đồ. Ví dụ: 125, tờ bản đồ số 18.', maxLength: 40, isRequired: true, say: 'Thửa đất số mấy, tờ bản đồ số mấy? Hai số này ghi trên sổ hồng.', drop: /^(?:(?:lô|thửa|đất|số|là)\s+)+/i },
     { id: 'dat-dien-tich', group: 'dat', kind: 'number', unit: 'm²', label: 'Diện tích đất', ask: 'Thửa đất rộng bao nhiêu mét vuông?', isRequired: true },
     { id: 'dat-tai', group: 'dat', kind: 'text', label: 'Tại', ask: 'Thửa đất ở số nhà, hẻm nào?', hint: 'Ví dụ: Số 12/5, khu phố 3. Chưa có số nhà thì ghi khu phố.', isPlace: true, maxLength: 50, isRequired: true },
     { id: 'dat-duong', group: 'dat', kind: 'text', label: 'Đường, phố', ask: 'Thửa đất ở đường nào?', hint: 'Ví dụ: Huỳnh Tấn Phát.', isProperName: true, drop: /^(?:ở\s+)?(?:đường|phố)\s+/i, maxLength: 50, isRequired: true },

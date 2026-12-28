@@ -1,51 +1,30 @@
 import React from 'react';
-import { Baby, FileCheck, Flower2, Gem, Hammer, HandHeart, LandPlot, Store } from 'lucide-react';
-import { fieldHref, procedureHref } from '../hooks/useHashRoute';
+import { Baby, Gem, Hammer, HandHeart, Store, UserCheck } from 'lucide-react';
+import { procedureHref } from '../hooks/useHashRoute';
 import { sectionTitle, tile } from './ui';
 
-interface Topic {
-  label: string;
-  icon: React.ElementType;
-  /** Mở thẳng phiếu hoặc nhóm thủ tục: hiện ngay, không tốn lượt gọi AI */
-  href?: string;
-  /** Việc chưa có trong dữ liệu của Trung tâm thì hỏi trợ lý */
-  question?: string;
-}
-
-const TOPICS: Topic[] = [
-  { label: 'Đăng ký khai sinh', icon: Baby, href: procedureHref('1.001.193') },
-  { label: 'Đăng ký kết hôn', icon: Gem, href: procedureHref('1.000.894') },
-  { label: 'Đăng ký khai tử', icon: Flower2, href: procedureHref('1.000.656') },
-  { label: 'Chứng thực bản sao', icon: FileCheck, question: 'Chứng thực bản sao cần giấy tờ gì?' },
-  { label: 'Hộ kinh doanh', icon: Store, href: fieldHref('Kinh doanh') },
-  { label: 'Nhà đất, sổ hồng', icon: LandPlot, href: fieldHref('Đất đai & Môi trường') },
-  { label: 'Xây, sửa nhà', icon: Hammer, href: fieldHref('Xây dựng & Đô thị') },
-  { label: 'Trợ cấp, bảo hiểm', icon: HandHeart, href: fieldHref('Lao động & Thương binh Xã hội') },
+// Mỗi ô mở thẳng phiếu của một thủ tục: hiện ngay, không tốn lượt gọi AI. Tên ô phải đúng với thủ tục mà ô mở ra.
+const TOPICS: { label: string; icon: React.ElementType; code: string }[] = [
+  { label: 'Đăng ký khai sinh', icon: Baby, code: '1.001.193' },
+  { label: 'Đăng ký kết hôn', icon: Gem, code: '1.000.894' },
+  { label: 'Xác nhận độc thân', icon: UserCheck, code: '1.004.873' },
+  { label: 'Giấy phép xây dựng', icon: Hammer, code: '1.013.225' },
+  { label: 'Đăng ký hộ kinh doanh', icon: Store, code: '1.001.612' },
+  { label: 'Trợ cấp người cao tuổi', icon: HandHeart, code: '1.111.113' },
 ];
 
-const topicTile = `${tile} flex flex-col items-start gap-2 h-full w-full min-h-24 p-3.5 text-left font-semibold leading-snug`;
-
-export const HomeTopics: React.FC<{ onAsk: (question: string) => void }> = ({ onAsk }) => (
+export const HomeTopics: React.FC = () => (
   <section>
     <h2 className={sectionTitle}>Việc thường làm</h2>
-    <ul className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-      {TOPICS.map(({ label, icon: Icon, href, question }) => {
-        const content = (
-          <>
+    <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+      {TOPICS.map(({ label, icon: Icon, code }) => (
+        <li key={code}>
+          <a href={procedureHref(code)} className={`${tile} flex flex-col items-start gap-2 h-full min-h-24 p-3.5 font-semibold leading-snug`}>
             <Icon className="w-7 h-7 text-jade" aria-hidden="true" />
             {label}
-          </>
-        );
-        return (
-          <li key={label}>
-            {href ? (
-              <a href={href} className={topicTile}>{content}</a>
-            ) : (
-              <button type="button" onClick={() => onAsk(question!)} className={topicTile}>{content}</button>
-            )}
-          </li>
-        );
-      })}
+          </a>
+        </li>
+      ))}
     </ul>
   </section>
 );

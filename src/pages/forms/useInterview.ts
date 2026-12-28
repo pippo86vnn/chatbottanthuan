@@ -14,8 +14,8 @@ import { hasCamera } from './CardScan';
 import { goToStep } from './steps';
 
 const SILENCE_MS = 20_000;
-const SILENCE_NOTICE = 'Tôi chưa nghe thấy bà con nói nên tạm dừng. Khi nào sẵn sàng thì bấm “Nói tiếp”.';
-const LIMIT_NOTICE = 'Mỗi lần trò chuyện tối đa 5 phút. Bà con bấm “Nói tiếp”, tôi hỏi tiếp từ chỗ này.';
+const SILENCE_NOTICE = 'Tôi chưa nghe thấy tiếng nói nên tạm dừng. Khi nào sẵn sàng thì bấm “Nói tiếp”.';
+const LIMIT_NOTICE = 'Mỗi lần trò chuyện tối đa 5 phút. Bấm “Nói tiếp”, tôi hỏi tiếp từ chỗ này.';
 const PAUSE_NOTICE = 'Những điều đã ghi vẫn còn trên máy.';
 
 type Changes = Record<string, string | undefined>;
@@ -78,7 +78,10 @@ export function useInterview(formId?: string) {
         isNudged = true;
         next.tell(interview.silence());
       },
-      onSpeech: () => { isNudged = false; },
+      onSpeech: (said) => {
+        isNudged = false;
+        interview.hear(said);
+      },
       onStuck: () => next.tell(interview.stuck()),
       onChange: (change) => {
         setState(change);

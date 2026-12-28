@@ -44,7 +44,7 @@ export const ReviewStep: React.FC<{ form: FormDef }> = ({ form }) => {
     <>
       <StepBar formId={form.id} previous={askedQuestions(form, answers).pop()?.id} previousLabel="Câu trước" progress={1} />
       <div className="max-w-2xl mx-auto px-4 pt-5 pb-8 lg:pt-10">
-        <h1 className="text-2xl sm:text-3xl font-bold leading-tight">Bà con xem lại giúp tôi</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold leading-tight">Vui lòng xem lại tờ khai</h1>
         <p className="mt-1.5 mb-6 text-ink-soft">Đọc kỹ từng chữ, từng dấu trong họ tên. Chỗ nào chưa đúng thì bấm Sửa.</p>
         <FormSheet form={form} answers={answers} onEdit={(question) => goToStep(form.id, question.id)} />
         <div className="mt-8 space-y-3">

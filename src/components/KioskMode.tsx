@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Hand } from 'lucide-react';
-import { TRUNG_TAM } from '../lib/trungTam';
+import { CACH_GOI, TRUNG_TAM } from '../lib/trungTam';
 import { buttonPrimary, buttonSecondary, Dialog } from './ui';
 
 const IDLE_MS = 90_000;
@@ -81,8 +81,8 @@ export const KioskMode: React.FC<{ onReset: () => void }> = ({ onReset }) => {
         <img src={TRUNG_TAM.logo} alt="" className="shrink-0 size-[min(10rem,25vh)] p-2 rounded-full bg-white object-contain" />
         <span>
           <span className="block text-xl text-admin-100">{TRUNG_TAM.ten} {TRUNG_TAM.phuong}</span>
-          <span className="block mt-4 text-4xl sm:text-5xl font-bold leading-tight text-balance">Bà con cần làm thủ tục gì?</span>
-          <span className="block mt-4 text-xl text-admin-100 text-balance">Hỏi về khai sinh, kết hôn, hộ kinh doanh, nhà đất, trợ cấp…</span>
+          <span className="block mt-4 text-4xl sm:text-5xl font-bold leading-tight text-balance"><span className="whitespace-nowrap">{CACH_GOI}</span> cần làm thủ tục gì?</span>
+          <span className="block mt-4 text-xl text-admin-100 text-balance">Hỏi về khai sinh, kết hôn, xác nhận độc thân, xây nhà, trợ cấp…</span>
         </span>
         <span className="inline-flex items-center gap-3 min-h-16 px-8 rounded-full bg-gold text-ink text-2xl font-bold">
           <Hand className="w-8 h-8" aria-hidden="true" /> Chạm để bắt đầu
@@ -110,7 +110,7 @@ export const KioskMode: React.FC<{ onReset: () => void }> = ({ onReset }) => {
         </Dialog>
       )}
       {mode === 'asking' && (
-        <Dialog title="Bà con còn cần hỗ trợ không?" onClose={keepGoing} width="max-w-md">
+        <Dialog title={`${CACH_GOI} còn cần hỗ trợ không?`} onClose={keepGoing} width="max-w-md">
           <p className="mb-5">Máy sẽ xóa nội dung vừa hỏi và quay về màn hình chờ sau <strong className="tabular-nums">{Math.max(0, countdown)}</strong> giây.</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={keepGoing} className={buttonPrimary}>Tôi còn hỏi tiếp</button>

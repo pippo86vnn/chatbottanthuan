@@ -113,7 +113,7 @@ export const ProcedureSlip: React.FC<ProcedureSlipProps> = ({ slip, heading: Hea
         <div className="px-4 sm:px-5 pb-4 space-y-1.5 text-ink-soft">
           {slip.notes.map((note, index) => <p key={index}>{note}</p>)}
           {missing.length > 0 && (
-            <p>Phiếu chưa có thông tin về {missing.join(', ')}. Bà con hỏi cán bộ trước khi đi nộp.</p>
+            <p>Phiếu chưa có thông tin về {missing.join(', ')}. Vui lòng hỏi cán bộ trước khi đi nộp.</p>
           )}
         </div>
       )}
