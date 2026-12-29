@@ -1,99 +1,87 @@
-import React, { useState } from 'react';
-import { 
-  LayoutDashboard,
-  FileText, 
-  MessageSquareText, 
-  LogOut,
-  Megaphone,
-  HelpCircle,
-  FileDown,
-  Video
-} from 'lucide-react';
-import { DashboardAdmin } from './DashboardAdmin';
-import { ProceduresAdmin } from './ProceduresAdmin';
+import React, { useEffect, useRef } from 'react';
+import { CircleQuestionMark, ExternalLink, FileDown, FileText, LayoutDashboard, LogOut, Megaphone, MessagesSquare, SquarePlay, UsersRound } from 'lucide-react';
+import { adminHref, TAB_HASH } from '../../hooks/useHashRoute';
+import { TRUNG_TAM } from '../../lib/trungTam';
+import { AccountsAdmin } from './AccountsAdmin';
 import { ChatLogsAdmin } from './ChatLogsAdmin';
-import { NewsAdmin } from './NewsAdmin';
+import { DashboardAdmin } from './DashboardAdmin';
 import { FaqAdmin } from './FaqAdmin';
 import { FormsAdmin } from './FormsAdmin';
+import { NewsAdmin } from './NewsAdmin';
+import { ProceduresAdmin } from './ProceduresAdmin';
+import { ROLES, useRole } from './role';
 import { VideosAdmin } from './VideosAdmin';
 
-interface AdminLayoutProps {
-  onLogout: () => void;
-}
+// Địa chỉ mỗi mục: #quan-tri/<id>, phần sau nữa (vd /can-bo-sung) truyền vào trang qua `view`
+const SECTIONS: { id: string; label: string; icon: React.ElementType; Page: React.FC<{ view?: string }>; adminOnly?: boolean }[] = [
+  { id: 'tong-quan', label: 'Tổng quan', icon: LayoutDashboard, Page: DashboardAdmin },
+  { id: 'nhat-ky', label: 'Nhật ký hỏi đáp', icon: MessagesSquare, Page: ChatLogsAdmin, adminOnly: true },
+  { id: 'thu-tuc', label: 'Thủ tục', icon: FileText, Page: ProceduresAdmin },
+  { id: 'bieu-mau', label: 'Biểu mẫu', icon: FileDown, Page: FormsAdmin },
+  { id: 'video', label: 'Video hướng dẫn', icon: SquarePlay, Page: VideosAdmin },
+  { id: 'cau-hoi', label: 'Câu hỏi thường gặp', icon: CircleQuestionMark, Page: FaqAdmin },
+  { id: 'thong-bao', label: 'Thông báo', icon: Megaphone, Page: NewsAdmin },
+  { id: 'tai-khoan', label: 'Tài khoản', icon: UsersRound, Page: AccountsAdmin, adminOnly: true },
+];
 
-type AdminTab = 'dashboard' | 'procedures' | 'news' | 'faq' | 'forms' | 'videos' | 'chatlogs';
+const headerAction = 'inline-flex items-center justify-center gap-2 min-w-11 min-h-11 px-2.5 rounded-lg font-medium text-admin-700 hover:bg-admin-50';
 
-export const AdminLayout: React.FC<AdminLayoutProps> = ({ onLogout }) => {
-  const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
+export const AdminLayout: React.FC<{ path: string[]; onLogout: () => void }> = ({ path, onLogout }) => {
+  const { role, isAdmin } = useRole();
+  const sections = SECTIONS.filter(({ adminOnly }) => isAdmin || !adminOnly);
+  const section = sections.find(({ id }) => id === path[0]) ?? sections[0];
+  const navRef = useRef<HTMLElement>(null);
 
-  const navItems = [
-    { id: 'dashboard', label: 'Tổng quan', icon: LayoutDashboard },
-    { id: 'procedures', label: 'Quản lý Thủ tục', icon: FileText },
-    { id: 'news', label: 'Quản lý Tin tức', icon: Megaphone },
-    { id: 'faq', label: 'Quản lý FAQ', icon: HelpCircle },
-    { id: 'forms', label: 'Quản lý Biểu mẫu', icon: FileDown },
-    { id: 'videos', label: 'Video Hướng dẫn', icon: Video },
-    { id: 'chatlogs', label: 'Nhật ký Chatbot', icon: MessageSquareText },
-  ];
+  useEffect(() => {
+    // Điện thoại: thanh mục cuộn ngang, đưa mục đang mở vào giữa
+    const nav = navRef.current!;
+    const current = nav.querySelector<HTMLElement>('[aria-current]')!;
+    nav.scrollLeft = current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
+  }, [section]);
 
   return (
-    <div className="flex flex-col md:flex-row min-h-[calc(100vh-140px)] bg-slate-50">
-      {/* Sidebar */}
-      <aside className="w-full md:w-64 bg-white border-r border-slate-200 shrink-0 flex flex-col">
-        <div className="p-4 border-b border-slate-200">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-admin-900 flex items-center justify-center text-white font-bold">
-              A
-            </div>
-            <div>
-              <p className="font-bold text-slate-800">Admin</p>
-              <p className="text-xs text-slate-500">Quản trị viên</p>
-            </div>
+    <>
+      <header className="shrink-0 flex items-center gap-1 pl-4 pr-2 lg:px-6 py-2 bg-white border-b border-line">
+        <a href={adminHref(SECTIONS[0].id)} className="flex items-center gap-3 flex-1 min-w-0 min-h-[44px] rounded-lg">
+          <img src={TRUNG_TAM.logo} alt="" className="w-[42px] h-[42px] object-contain shrink-0" />
+          <span className="min-w-0">
+            <span className="block text-[15px] leading-[1.25] font-bold text-admin-800">Quản trị trợ lý AI</span>
+            <span className="block text-[13px] leading-[1.4] text-admin-800">{ROLES[role].label}, {TRUNG_TAM.phuong}</span>
+          </span>
+        </a>
+        <a href={TAB_HASH.chat} aria-label="Xem trang người dân" className={headerAction}>
+          <ExternalLink className="w-5 h-5" aria-hidden="true" /> <span className="hidden sm:inline">Trang người dân</span>
+        </a>
+        <button type="button" onClick={onLogout} aria-label="Đăng xuất" className={headerAction}>
+          <LogOut className="w-5 h-5" aria-hidden="true" /> <span className="hidden sm:inline">Đăng xuất</span>
+        </button>
+      </header>
+
+      <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
+        <nav
+          ref={navRef}
+          aria-label="Các mục quản trị"
+          className="relative shrink-0 flex lg:flex-col gap-1 px-2 py-1.5 lg:w-64 lg:p-3 overflow-x-auto lg:overflow-y-auto bg-white border-b lg:border-b-0 lg:border-r border-line"
+        >
+          {sections.map(({ id, label, icon: Icon }) => (
+            <a
+              key={id}
+              href={adminHref(id)}
+              aria-current={id === section.id ? 'page' : undefined}
+              className="flex items-center gap-2.5 min-h-11 px-3 rounded-lg shrink-0 whitespace-nowrap font-medium -outline-offset-2 hover:bg-admin-50 aria-[current=page]:bg-admin-700 aria-[current=page]:text-white aria-[current=page]:font-semibold aria-[current=page]:[--focus-ring:#fff]"
+            >
+              <Icon className="w-5 h-5 shrink-0" aria-hidden="true" /> {label}
+            </a>
+          ))}
+        </nav>
+
+        {/* Đổi key theo mục để sang mục khác thì về đầu trang */}
+        <div key={section.id} className="relative flex-1 min-w-0 min-h-0 overflow-y-auto bg-paper">
+          <div className="max-w-6xl px-4 py-5 lg:p-8">
+            <section.Page view={path[1]} />
           </div>
         </div>
-        
-        <nav className="p-3 space-y-1 flex-1">
-          {navItems.map(item => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id as AdminTab)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                  isActive 
-                    ? 'bg-amber-50 text-amber-700' 
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`}
-              >
-                <Icon className={`w-5 h-5 ${isActive ? 'text-amber-600' : 'text-slate-400'}`} />
-                {item.label}
-              </button>
-            )
-          })}
-        </nav>
-        
-        <div className="p-3 border-t border-slate-200">
-          <button
-            onClick={onLogout}
-            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 transition-colors"
-          >
-            <LogOut className="w-5 h-5" />
-            Đăng xuất
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <main className="flex-1 p-4 md:p-6 overflow-x-hidden">
-        {activeTab === 'dashboard' && <DashboardAdmin />}
-        {activeTab === 'procedures' && <ProceduresAdmin />}
-        {activeTab === 'news' && <NewsAdmin />}
-        {activeTab === 'faq' && <FaqAdmin />}
-        {activeTab === 'forms' && <FormsAdmin />}
-        {activeTab === 'videos' && <VideosAdmin />}
-        {activeTab === 'chatlogs' && <ChatLogsAdmin />}
-      </main>
-    </div>
+      </div>
+    </>
   );
 };

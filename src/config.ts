@@ -1,5 +1,3 @@
-import { supabase } from './lib/supabase';
-
 // =========================================================================
 // SESSION ID — dùng để nối câu hỏi/đánh giá đúng người dùng, đúng phiên chat.
 // =========================================================================
@@ -28,40 +26,19 @@ export function getSessionId(): string {
   return sessionId;
 }
 
-// =========================================================================
-// GHI NHẬT KÝ CHAT
-// =========================================================================
-export async function logChatMessage(params: {
-  cauHoi: string;
-  aiTraLoi: string;
-  nguonDuLieu?: string;
-}): Promise<void> {
-  try {
-    const res = await fetch("/api/log-chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        session_id: getSessionId(),
-        cauHoi: params.cauHoi,
-        aiTraLoi: params.aiTraLoi,
-        nguonDuLieu: params.nguonDuLieu || "",
-      }),
-    });
-    if (!res.ok) {
-      console.error("Lỗi khi ghi nhật ký chat (API response):", await res.text());
-    }
-  } catch (error) {
-    console.error("Lỗi khi gọi API log-chat:", error);
-  }
+/** Kiosk hết lượt một người: người sau là phiên chat mới. */
+export function resetSession() {
+  window.sessionStorage?.removeItem(SESSION_STORAGE_KEY);
 }
 
 // =========================================================================
 // ĐÁNH GIÁ LIKE/DISLIKE
+// Nhật ký chat được server ghi trong /api/chat và trả về logId kèm câu trả lời.
 // =========================================================================
 export type Danhgia = "Like" | "Dislike";
 
 export async function submitRating(params: {
-  cauHoi: string;
+  logId: string | number;
   danhGia: Danhgia;
 }): Promise<boolean> {
   try {
@@ -70,7 +47,7 @@ export async function submitRating(params: {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         session_id: getSessionId(),
-        cauHoi: params.cauHoi,
+        logId: params.logId,
         danhGia: params.danhGia,
       }),
     });

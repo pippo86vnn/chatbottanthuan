@@ -1,103 +1,41 @@
-import React, { useState, useEffect } from 'react';
-import { Bot, ShieldCheck, PhoneCall, Clock as ClockIcon } from 'lucide-react';
+import React from 'react';
 import { TabType } from '../types';
-import { NewsTicker } from './NewsTicker';
+import { useFontScale } from '../hooks/useFontScale';
+import { TAB_HASH } from '../hooks/useHashRoute';
+import { TRUNG_TAM } from '../lib/trungTam';
+import { TopNav } from './Navigation';
 
 interface HeaderProps {
   activeTab: TabType;
-  setActiveTab: (tab: TabType) => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ activeTab, setActiveTab }) => {
-  const [currentTime, setCurrentTime] = useState(new Date());
-
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+// Cỡ chữ trong đầu trang tính bằng px để không chiếm thêm chỗ khi người dùng phóng chữ
+export const Header: React.FC<HeaderProps> = ({ activeTab }) => {
+  const { isLargest, changeSize } = useFontScale();
 
   return (
-    <header className="bg-admin-950 text-white shadow-lg sticky top-0 z-50 border-b border-admin-900">
-      {/* Top Banner Info with NewsTicker */}
-      <div className="bg-admin-900 border-b border-admin-800 text-xs text-admin-200">
-        <div className="max-w-7xl mx-auto px-4 flex items-center justify-between min-h-[36px] gap-2">
-          <div className="flex-1 min-w-0 w-full">
-            <NewsTicker />
-          </div>
-          <div className="hidden sm:flex items-center space-x-3 shrink-0">
-            <div className="flex items-center gap-2 border-r border-admin-700 pr-3">
-              <span>Giao diện:</span>
-              <button onClick={() => document.documentElement.setAttribute('data-theme', 'blue')} className="w-3.5 h-3.5 rounded-full bg-blue-800 border border-admin-300 hover:scale-110 transition-transform" title="Xanh dương"></button>
-              <button onClick={() => document.documentElement.setAttribute('data-theme', 'red')} className="w-3.5 h-3.5 rounded-full bg-red-800 border border-admin-300 hover:scale-110 transition-transform" title="Đỏ"></button>
-            </div>
-            <span className="flex items-center gap-1 font-medium text-amber-300 text-xs">
-              <PhoneCall className="w-3.5 h-3.5" /> Hotline: (028) 38.72.80.32
-            </span>
-          </div>
-        </div>
-      </div>
+    <header className="shrink-0 bg-white border-b border-line">
+      <div className="flex items-center gap-2.5 lg:gap-3 px-4 lg:px-6 py-2">
+        <a href={TAB_HASH.chat} className="flex items-center gap-2.5 lg:gap-3 flex-1 min-w-0 min-h-[44px] rounded-lg text-admin-800">
+          <img src={TRUNG_TAM.logo} alt="" className="w-[42px] h-[42px] object-contain shrink-0" />
+          <span className="min-w-0">
+            {/* 3.4vw: vừa một dòng trên điện thoại từ 360px, máy nhỏ hơn thì xuống dòng chứ không thu chữ nhỏ thêm */}
+            <span className="block text-[clamp(12px,3.4vw,15px)] leading-[1.35] font-semibold text-balance">{TRUNG_TAM.ten}</span>
+            <span className="block text-[17px] leading-[1.3] font-bold">{TRUNG_TAM.troLy}</span>
+          </span>
+        </a>
 
-      {/* Main Navigation Header */}
-      <div className="max-w-7xl mx-auto px-4 py-1.5 sm:py-2 flex flex-col md:flex-row justify-between items-center gap-0 sm:gap-1 md:gap-3">
-        {/* Logo and Title */}
-        <div className="flex items-center space-x-2.5 w-full md:w-auto overflow-hidden">
-          <div className="bg-white p-1 rounded-xl shadow-md flex items-center justify-center shrink-0 overflow-hidden h-10 w-10 sm:h-12 sm:w-12">
-            <img 
-              src="https://i.postimg.cc/21pt1tmH/LOGO-TRUNG-TAM.png" 
-              alt="LOGO-TRUNG-TAM" 
-              className="w-full h-full object-contain pointer-events-none"
-            />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="bg-amber-500 text-admin-950 text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">
-                TRUNG TÂM PHỤC VỤ HÀNH CHÍNH CÔNG
-              </span>
-            </div>
-            <h1 className="text-xs sm:text-sm md:text-lg lg:text-xl font-bold tracking-tight text-white mt-1 truncate whitespace-nowrap">
-              PHƯỜNG TÂN THUẬN - TP. HỒ CHÍ MINH
-            </h1>
-          </div>
-        </div>
+        <TopNav activeTab={activeTab} />
 
-        {/* Tab Switcher and Clock */}
-        <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
-          <div className="text-admin-200 flex flex-col justify-center items-end shrink-0 hidden sm:flex">
-             <span className="font-bold text-amber-400 text-xs sm:text-sm">{currentTime.toLocaleTimeString('vi-VN')}</span>
-             <span className="text-[10px] text-admin-300">{currentTime.toLocaleDateString('vi-VN')}</span>
-          </div>
-          
-          <div className="flex items-center gap-2 sm:hidden text-admin-200 shrink-0">
-            <ClockIcon className="w-3 h-3 text-amber-400" />
-            <span className="font-bold text-amber-400 text-xs">{currentTime.toLocaleTimeString('vi-VN')}</span>
-          </div>
-
-          <div className="flex bg-admin-900/80 p-1 rounded-lg border border-admin-800 shadow-inner shrink-0">
-            <button
-              onClick={() => setActiveTab('chat')}
-              className={`flex items-center gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded text-[10px] sm:text-xs font-semibold transition-all duration-200 whitespace-nowrap ${
-                activeTab === 'chat'
-                  ? 'bg-amber-500 text-admin-950 shadow-md font-bold'
-                  : 'text-admin-100 hover:text-white hover:bg-admin-800/60'
-              }`}
-            >
-              <Bot className="w-3.5 h-3.5 shrink-0" />
-              <span>Trợ lý AI</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('admin')}
-              className={`flex items-center justify-center p-1.5 sm:p-2 rounded transition-all duration-200 ${
-                activeTab === 'admin'
-                  ? 'bg-amber-500 text-admin-950 shadow-md'
-                  : 'text-admin-100 hover:text-white hover:bg-admin-800/60'
-              }`}
-              title="Admin Panel"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            </button>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={changeSize}
+          aria-label={isLargest ? 'Chữ về cỡ thường' : 'Chữ to hơn'}
+          title={isLargest ? 'Chữ về cỡ thường' : 'Chữ to hơn'}
+          className="w-[44px] h-[44px] shrink-0 rounded-lg border border-admin-500 text-[18px] font-semibold text-admin-700 hover:bg-admin-50"
+        >
+          {isLargest ? 'A−' : 'A+'}
+        </button>
       </div>
     </header>
   );

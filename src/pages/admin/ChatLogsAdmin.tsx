@@ -1,318 +1,240 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Download, AlertCircle, ThumbsDown, Search, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
-
+import React, { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, Loader2, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
+import { AnswerText } from '../../components/AnswerText';
+import { buttonDanger, buttonSecondary, card, Dialog } from '../../components/ui';
+import { adminHref } from '../../hooks/useHashRoute';
+import { NGUON } from '../../lib/nguonTraLoi';
+import { displayName } from '../../lib/procedures';
 import { supabase } from '../../lib/supabase';
+import { inputClass, LoadState, Notice, PageHeader, SearchInput, warningTag } from './adminUi';
+import { explainError } from './explainError';
+
+const PAGE_SIZE = 20;
+const TYPING_PAUSE_MS = 400;
+
+// Lọc theo địa chỉ #quan-tri/nhat-ky/<id>, để trang Tổng quan dẫn thẳng tới được
+const FILTERS: { id: string; label: string; column?: string; value?: string }[] = [
+  { id: '', label: 'Tất cả câu hỏi' },
+  { id: 'chua-giup-duoc', label: 'Người dân báo chưa giúp được', column: 'danh_gia', value: 'Dislike' },
+  { id: 'co-ich', label: 'Người dân báo có ích', column: 'danh_gia', value: 'Like' },
+  { id: 'tra-internet', label: 'Phải tra Internet', column: 'nguon_du_lieu', value: NGUON.internet },
+  { id: 'goi-lai', label: 'Yêu cầu gọi lại', column: 'nguon_du_lieu', value: NGUON.goiLai },
+  { id: 'nhay-cam', label: 'Nội dung nhạy cảm', column: 'nguon_du_lieu', value: NGUON.nhayCam },
+];
 
 interface ChatLog {
-  id?: number;
-  thoiGian: string;
-  cauHoi: string;
-  aiTraLoi: string;
-  danhGia: 'like' | 'dislike' | 'none';
-  ghiChu: string;
+  id: number;
+  created_at: string;
+  cau_hoi: string;
+  ai_tra_loi: string;
+  danh_gia: string | null;
+  nguon_du_lieu: string | null;
 }
 
-const PAGE_SIZE = 50;
+interface Page {
+  logs: ChatLog[];
+  total: number;
+}
 
-export const ChatLogsAdmin: React.FC = () => {
-  const [nhatKyData, setNhatKyData] = useState<ChatLog[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+/** Mẫu tìm "có chứa" cho .or() của Supabase: chữ người dùng gõ có dấu phẩy, ngoặc, % vẫn tìm đúng. */
+function containsPattern(text: string): string {
+  const literal = text.replace(/[\\%_]/g, '\\$&'); // với LIKE
+  return `"%${literal.replace(/[\\"]/g, '\\$&')}%"`; // với cú pháp .or()
+}
+
+async function loadPage(filterId: string, search: string, page: number): Promise<Page> {
+  let query = supabase.from('nhat_ky_chat').select('id, created_at, cau_hoi, ai_tra_loi, danh_gia, nguon_du_lieu', { count: 'exact' });
+  const filter = FILTERS.find(({ id }) => id === filterId);
+  if (filter?.column) query = query.eq(filter.column, filter.value!);
+  if (search) query = query.or(`cau_hoi.ilike.${containsPattern(search)},ai_tra_loi.ilike.${containsPattern(search)}`);
+  const { data, error, count } = await query
+    .order('created_at', { ascending: false })
+    .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+  if (error) throw error;
+  return { logs: data, total: count ?? 0 };
+}
+
+const formatTime = (value: string) =>
+  new Date(value).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+const LogDetails: React.FC<{ log: ChatLog }> = ({ log }) => (
+  <div className="flex-1 min-w-0">
+    <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-ink-soft">
+      <span className="tabular-nums">{formatTime(log.created_at)}</span>
+      {log.nguon_du_lieu && (
+        log.nguon_du_lieu === NGUON.internet
+          ? <span className={warningTag}>{NGUON.internet}</span>
+          : <span className="line-clamp-1">Nguồn: {displayName(log.nguon_du_lieu)}</span>
+      )}
+      {log.danh_gia === 'Like' && (
+        <span className="inline-flex items-center gap-1.5 font-medium text-done"><ThumbsUp className="w-4 h-4" aria-hidden="true" /> Có ích</span>
+      )}
+      {log.danh_gia === 'Dislike' && (
+        <span className="inline-flex items-center gap-1.5 font-medium text-alert"><ThumbsDown className="w-4 h-4" aria-hidden="true" /> Chưa giúp được</span>
+      )}
+    </p>
+    <p className="mt-1 font-medium whitespace-pre-line wrap-anywhere">{log.cau_hoi}</p>
+    <details>
+      <summary className="inline-flex items-center min-h-11 cursor-pointer text-admin-700 underline underline-offset-4">Xem câu trả lời</summary>
+      <div className="mb-2 pl-4 border-l-2 border-line wrap-anywhere">
+        <AnswerText text={log.ai_tra_loi} />
+      </div>
+    </details>
+  </div>
+);
+
+export const ChatLogsAdmin: React.FC<{ view?: string }> = ({ view }) => {
+  const filterId = FILTERS.some(({ id }) => id === view) ? view! : '';
+  const [searchText, setSearchText] = useState('');
+  const [request, setRequest] = useState({ filterId, search: '', page: 0 });
+  const [result, setResult] = useState<Page | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  
-  // Filters
-  const [showDislikesOnly, setShowDislikesOnly] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  
-  // Pagination
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
 
-  // Dùng debounce thủ công cho việc tìm kiếm
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  // Đổi bộ lọc hoặc nội dung tìm thì về trang đầu; gõ xong một nhịp mới tìm để không gọi máy chủ từng chữ
+  useEffect(() => {
+    const search = searchText.trim();
+    const timer = setTimeout(
+      () => setRequest((current) => (current.filterId === filterId && current.search === search ? current : { filterId, search, page: 0 })),
+      search ? TYPING_PAUSE_MS : 0
+    );
+    return () => clearTimeout(timer);
+  }, [filterId, searchText]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchTerm);
-      setCurrentPage(1); // Reset về trang 1 khi search thay đổi
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [searchTerm]);
-
-  const handleFetchData = useCallback(async () => {
+    let isCurrent = true;
     setIsLoading(true);
     setError(null);
-    setSelectedIds([]); // Reset selection when fetching data
-    try {
-      // Bắt đầu query với tính năng đếm tổng số dòng
-      let query = supabase
-        .from('nhat_ky_chat')
-        .select('*', { count: 'exact' });
+    setSelected([]);
+    loadPage(request.filterId, request.search, request.page)
+      .then(
+        (page) => isCurrent && setResult(page),
+        (problem) => isCurrent && setError(explainError(problem))
+      )
+      .finally(() => isCurrent && setIsLoading(false));
+    return () => {
+      isCurrent = false;
+    };
+  }, [request]);
 
-      // Lọc theo từ khóa tìm kiếm (Server-side search)
-      if (debouncedSearch) {
-        query = query.or(`cau_hoi.ilike.%${debouncedSearch}%,ai_tra_loi.ilike.%${debouncedSearch}%`);
-      }
-      
-      // Lọc theo dislike
-      if (showDislikesOnly) {
-        query = query.or('danh_gia.ilike.%dislike%,danh_gia.ilike.%tích đỏ%');
-      }
+  const logs = result?.logs ?? [];
+  const total = result?.total ?? 0;
+  const first = request.page * PAGE_SIZE;
+  const isAllSelected = logs.length > 0 && selected.length === logs.length;
 
-      const from = (currentPage - 1) * PAGE_SIZE;
-      const to = from + PAGE_SIZE - 1;
-
-      // Phân trang
-      const { data: rawList, error, count } = await query
-        .order('created_at', { ascending: false })
-        .range(from, to);
-
-      if (error) throw error;
-      
-      setTotalCount(count || 0);
-      
-      if (rawList && rawList.length > 0) {
-        const mappedData = rawList.map((item: any) => {
-          const rawRating = String(item.danh_gia || '').toLowerCase();
-          const danhGiaStatus: 'like' | 'dislike' | 'none' = rawRating.includes('dislike') || rawRating.includes('tích đỏ')
-            ? 'dislike'
-            : rawRating.includes('like')
-            ? 'like'
-            : 'none';
-
-          return {
-            id: item.id,
-            thoiGian: String(item.created_at ? new Date(item.created_at).toLocaleString('vi-VN') : ''),
-            cauHoi: String(item.cau_hoi || ''),
-            aiTraLoi: String(item.ai_tra_loi || ''),
-            danhGia: danhGiaStatus,
-            ghiChu: String(item.ghi_chu || '')
-          };
-        });
-        setNhatKyData(mappedData);
-      } else {
-        setNhatKyData([]);
-      }
-    } catch (err: any) {
-      console.error("Lỗi khi tải nhật ký:", err);
-      setError(err.message || 'Lỗi khi tải dữ liệu nhật ký');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [debouncedSearch, showDislikesOnly, currentPage]);
-
-  useEffect(() => {
-    handleFetchData();
-  }, [handleFetchData]);
-
-  const handleDelete = async (id: number) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa nhật ký này?')) return;
-    
-    try {
-      const { error } = await supabase.from('nhat_ky_chat').delete().eq('id', id);
-      if (error) throw error;
-      setSelectedIds(prev => prev.filter(selectedId => selectedId !== id));
-      handleFetchData();
-    } catch (error: any) {
-      console.error('Error deleting chat log:', error);
-      alert('Có lỗi xảy ra khi xóa: ' + error.message);
-    }
+  const finishDelete = (count: number) => {
+    setIsDeleting(false);
+    setMessage(`Đã xóa ${count} câu khỏi nhật ký.`);
+    // Xóa hết trang cuối thì lùi về trang trước
+    setRequest((current) => ({ ...current, page: isAllSelected && first + logs.length >= total ? Math.max(0, current.page - 1) : current.page }));
   };
-
-  const handleDeleteSelected = async () => {
-    if (selectedIds.length === 0) return;
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa ${selectedIds.length} nhật ký đã chọn?`)) return;
-    
-    setIsLoading(true);
-    try {
-      const { error } = await supabase.from('nhat_ky_chat').delete().in('id', selectedIds);
-      if (error) throw error;
-      setSelectedIds([]);
-      handleFetchData();
-    } catch (error: any) {
-      console.error('Error deleting chat logs:', error);
-      alert('Có lỗi xảy ra khi xóa: ' + error.message);
-      setIsLoading(false);
-    }
-  };
-
-  const handleFilterDislikes = () => {
-    setShowDislikesOnly(!showDislikesOnly);
-    setCurrentPage(1); // Reset trang khi đổi filter
-  };
-
-  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col h-[calc(100vh-140px)]">
-      <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
-        <div>
-          <h2 className="text-lg font-bold text-slate-800">Nhật ký Chatbot</h2>
-          <p className="text-sm text-slate-500">Theo dõi các phiên hỏi đáp của người dân (Phân trang trên Server)</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Tìm kiếm nội dung..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-amber-500 focus:border-amber-500"
-            />
-          </div>
-          <button
-            onClick={handleFilterDislikes}
-            className={`flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg border transition-colors ${
-              showDislikesOnly 
-                ? 'bg-red-50 border-red-200 text-red-700' 
-                : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            <ThumbsDown className="w-4 h-4 shrink-0" />
-            <span className="hidden sm:inline">Chỉ hiện các câu trả lời bị Dislike (Tích đỏ)</span>
-            <span className="sm:hidden">Dislike</span>
-          </button>
-          {selectedIds.length > 0 && (
-            <button
-              onClick={handleDeleteSelected}
-              disabled={isLoading}
-              className="flex items-center gap-2 px-4 py-2 bg-red-100 text-red-700 text-sm font-medium rounded-lg hover:bg-red-200 transition-colors disabled:opacity-50"
-            >
-              <Trash2 className="w-4 h-4 shrink-0" />
-              Xóa đã chọn ({selectedIds.length})
-            </button>
-          )}
-          <button
-            onClick={() => handleFetchData()}
-            disabled={isLoading}
-            className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-200 disabled:opacity-50 transition-colors"
-          >
-            {isLoading ? (
-              <span className="w-4 h-4 border-2 border-slate-500/30 border-t-slate-500 rounded-full animate-spin shrink-0" />
-            ) : (
-              <Download className="w-4 h-4 shrink-0" />
-            )}
-            Tải lại
-          </button>
-        </div>
+    <>
+      <PageHeader title="Nhật ký hỏi đáp" description="Câu hỏi có thể chứa chuyện riêng của người dân. Chỉ xem để cải thiện câu trả lời." />
+      {message && <Notice kind="success" className="mb-4">{message}</Notice>}
+
+      <div className="flex flex-wrap gap-2.5 mb-3">
+        <SearchInput value={searchText} onChange={setSearchText} label="Tìm trong nhật ký" />
+        <select
+          value={filterId}
+          onChange={(e) => (window.location.hash = adminHref(e.target.value ? `nhat-ky/${e.target.value}` : 'nhat-ky'))}
+          aria-label="Lọc nhật ký"
+          className={`${inputClass} sm:w-auto`}
+        >
+          {FILTERS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+        </select>
       </div>
 
-      {error && (
-        <div className="p-4 mx-4 mt-4 bg-red-50 text-red-700 text-sm rounded-lg flex items-start gap-2 shrink-0">
-          <AlertCircle className="w-5 h-5 shrink-0" />
-          <span>{error}</span>
+      {error || !result ? (
+        <LoadState error={error} onRetry={() => setRequest({ ...request })} />
+      ) : total === 0 ? (
+        <p role="status" className={`${card} p-6 text-ink-soft`}>
+          {request.filterId || request.search ? 'Không có câu hỏi nào khớp.' : 'Chưa có câu hỏi nào trong nhật ký.'}
+        </p>
+      ) : (
+        <div aria-busy={isLoading} className={isLoading ? 'opacity-50' : undefined}>
+          <div className="flex flex-wrap items-center gap-x-4 min-h-12">
+            <label className="flex items-center gap-2.5 min-h-11 pl-3.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isAllSelected}
+                onChange={() => setSelected(isAllSelected ? [] : logs.map((log) => log.id))}
+                className="w-5 h-5 accent-admin-700"
+              />
+              Chọn cả trang
+            </label>
+            {selected.length > 0 && (
+              <button type="button" onClick={() => setIsDeleting(true)} className="inline-flex items-center gap-2 min-h-11 px-3 rounded-lg font-semibold text-alert hover:bg-red-50">
+                <Trash2 className="w-5 h-5" aria-hidden="true" /> Xóa {selected.length} câu đã chọn
+              </button>
+            )}
+          </div>
+
+          <ul className={`${card} divide-y divide-line`}>
+            {logs.map((log) => (
+              <li key={log.id} className="flex items-start gap-1 pl-1 pr-4 pt-3 pb-1">
+                <label className="grid place-items-center min-w-11 min-h-11 -mt-2.5 shrink-0 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    aria-label={`Chọn câu hỏi: ${log.cau_hoi}`}
+                    checked={selected.includes(log.id)}
+                    onChange={() => setSelected((ids) => (ids.includes(log.id) ? ids.filter((id) => id !== log.id) : [...ids, log.id]))}
+                    className="w-5 h-5 accent-admin-700"
+                  />
+                </label>
+                <LogDetails log={log} />
+              </li>
+            ))}
+          </ul>
+
+          <nav aria-label="Chuyển trang" className="mt-4 flex flex-wrap items-center gap-2">
+            <button type="button" disabled={request.page === 0} onClick={() => setRequest({ ...request, page: request.page - 1 })} className={buttonSecondary}>
+              <ChevronLeft className="w-5 h-5" aria-hidden="true" /> Mới hơn
+            </button>
+            <button type="button" disabled={first + PAGE_SIZE >= total} onClick={() => setRequest({ ...request, page: request.page + 1 })} className={buttonSecondary}>
+              Cũ hơn <ChevronRight className="w-5 h-5" aria-hidden="true" />
+            </button>
+            <p role="status" className="ml-1 text-ink-soft">
+              {first + 1}–{first + logs.length} trong {total.toLocaleString('vi-VN')} câu
+            </p>
+          </nav>
         </div>
       )}
 
-      <div className="flex-1 overflow-auto">
-        <table className="w-full text-left border-collapse">
-          <thead className="sticky top-0 bg-slate-50 shadow-sm z-10">
-            <tr className="border-b border-slate-200 text-slate-500 text-sm">
-              <th className="p-4 font-medium w-12 text-center">
-                <input 
-                  type="checkbox" 
-                  checked={selectedIds.length === nhatKyData.length && nhatKyData.length > 0}
-                  onChange={(e) => {
-                    if (e.target.checked) {
-                      setSelectedIds(nhatKyData.map(item => item.id!).filter(Boolean));
-                    } else {
-                      setSelectedIds([]);
-                    }
-                  }}
-                  className="rounded border-slate-300 text-amber-600 focus:ring-amber-500"
-                />
-              </th>
-              <th className="p-4 font-medium w-16 text-center">Thao tác</th>
-              <th className="p-4 font-medium whitespace-nowrap">Thời gian</th>
-              <th className="p-4 font-medium min-w-[250px]">Câu hỏi của dân</th>
-              <th className="p-4 font-medium min-w-[300px]">AI trả lời</th>
-              <th className="p-4 font-medium whitespace-nowrap">Đánh giá</th>
-              <th className="p-4 font-medium">Ghi chú</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200">
-            {nhatKyData.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="p-8 text-center text-slate-500">
-                  {isLoading ? 'Đang tải dữ liệu...' : 'Không tìm thấy nhật ký phù hợp.'}
-                </td>
-              </tr>
-            ) : (
-              nhatKyData.map((item, index) => (
-                <tr key={index} className="hover:bg-slate-50 transition-colors text-sm">
-                  <td className="p-4 text-center">
-                    <input 
-                      type="checkbox" 
-                      checked={item.id ? selectedIds.includes(item.id) : false}
-                      onChange={(e) => {
-                        if (e.target.checked && item.id) {
-                          setSelectedIds(prev => [...prev, item.id!]);
-                        } else if (item.id) {
-                          setSelectedIds(prev => prev.filter(id => id !== item.id));
-                        }
-                      }}
-                      className="rounded border-slate-300 text-amber-600 focus:ring-amber-500"
-                    />
-                  </td>
-                  <td className="p-4 text-center">
-                    <button 
-                      onClick={() => item.id && handleDelete(item.id)}
-                      className="p-1.5 text-red-600 bg-red-50 hover:bg-red-100 rounded-md transition-colors inline-flex items-center justify-center shadow-sm"
-                      title="Xóa"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </td>
-                  <td className="p-4 text-slate-500 whitespace-nowrap">{item.thoiGian}</td>
-                  <td className="p-4 text-slate-800 font-medium">{item.cauHoi}</td>
-                  <td className="p-4 text-slate-600 line-clamp-3 leading-relaxed" title={item.aiTraLoi}>{item.aiTraLoi}</td>
-                  <td className="p-4">
-                     {item.danhGia === 'dislike' ? (
-                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700">
-                         <ThumbsDown className="w-3 h-3" /> Dislike
-                       </span>
-                     ) : item.danhGia === 'like' ? (
-                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
-                         Like
-                       </span>
-                     ) : (
-                       <span className="text-slate-400 text-xs">Chưa đánh giá</span>
-                     )}
-                  </td>
-                  <td className="p-4 text-slate-500 text-xs italic">{item.ghiChu || '-'}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      {isDeleting && <DeleteLogsDialog ids={selected} onClose={() => setIsDeleting(false)} onDeleted={finishDelete} />}
+    </>
+  );
+};
 
-      {/* Phân trang */}
-      <div className="p-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0 bg-white">
-        <span className="text-sm text-slate-500 text-center sm:text-left">
-          Hiển thị <b>{totalCount === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1}</b> - <b>{Math.min(currentPage * PAGE_SIZE, totalCount)}</b> trong số <b>{totalCount}</b> kết quả
-        </span>
-        <div className="flex items-center justify-center gap-2">
-          <button 
-             disabled={currentPage <= 1 || isLoading}
-             onClick={() => setCurrentPage(p => p - 1)}
-             className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-             <ChevronLeft className="w-4 h-4" /> Trước
-          </button>
-          <span className="text-sm font-medium px-3 py-1.5 bg-slate-100 rounded-lg text-slate-700">
-            {currentPage} / {totalPages}
-          </span>
-          <button 
-             disabled={currentPage >= totalPages || isLoading}
-             onClick={() => setCurrentPage(p => p + 1)}
-             className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-             Sau <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
+const DeleteLogsDialog: React.FC<{ ids: number[]; onClose: () => void; onDeleted: (count: number) => void }> = ({ ids, onClose, onDeleted }) => {
+  const [error, setError] = useState<string | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
+
+  const remove = async () => {
+    setIsBusy(true);
+    setError(null);
+    const { data, error: deleteError } = await supabase.from('nhat_ky_chat').delete().in('id', ids).select('id');
+    setIsBusy(false);
+    if (deleteError) setError(explainError(deleteError));
+    else if (!data?.length) setError('Chưa xóa được. Tài khoản không có quyền xóa, hoặc các câu này đã bị xóa trước đó.');
+    else onDeleted(data.length);
+  };
+
+  return (
+    <Dialog title={`Xóa ${ids.length} câu khỏi nhật ký?`} onClose={onClose}>
+      <p className="text-ink-soft">Câu hỏi, câu trả lời và đánh giá đi kèm bị xóa hẳn, không lấy lại được. Số liệu ở trang Tổng quan cũng giảm theo.</p>
+      {error && <Notice kind="error" className="mt-4">{error}</Notice>}
+      <div className="flex flex-wrap gap-2 mt-5">
+        <button type="button" onClick={remove} disabled={isBusy} className={buttonDanger}>
+          {isBusy && <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />}
+          {isBusy ? 'Đang xóa…' : `Xóa ${ids.length} câu`}
+        </button>
+        <button type="button" onClick={onClose} className={buttonSecondary}>Giữ lại</button>
       </div>
-    </div>
+    </Dialog>
   );
 };
